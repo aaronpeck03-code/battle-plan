@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hot Potato</title>
+<meta name="claude:search" content="An in-room holiday party elimination game. Players pass a hand warmer around a circle while music plays, and whoever holds it when the music stops is out. The screen plays music, stops at random, and tracks who is left until one winner remains.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.hw{width:min(220px,60vw);margin:10px auto;display:block;animation:jig .35s ease-in-out infinite}
+@keyframes jig{25%{transform:rotate(-8deg) translateX(-6px)}75%{transform:rotate(8deg) translateX(6px)}}
+.hw.still{animation:none}
+.left{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.chip{background:#0f4234;border-radius:99px;padding:6px 14px;font-weight:800}
+.pick{min-height:52px;width:100%;border-radius:14px;border:2px solid var(--mut);background:transparent;color:var(--ink);font-weight:800;font-size:19px;cursor:pointer}
+.grid{display:grid;gap:10px;margin:14px 0}
+.stop{font:clamp(48px,14vw,90px)/1 "Luckiest Guy",system-ui;color:var(--red)}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Hot Potato</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$,app=P.app,esc=P.esc;
+const st={mode:'players',players:[],alive:[],round:1};
+P.snap(st);let timer=null;
+const warmer=still=>`<svg class="hw ${still?'still':''}" viewBox="0 0 200 140" aria-hidden="true"><rect x="20" y="20" width="160" height="100" rx="34" fill="#e8413c" stroke="#7c1714" stroke-width="5"/><path d="M60 70 q10 -20 20 0 t20 0 t20 0 t20 0" fill="none" stroke="#f6c445" stroke-width="6" stroke-linecap="round"/><path d="M70 40 q6 -14 0 -26 M100 40 q6 -14 0 -26 M130 40 q6 -14 0 -26" fill="none" stroke="#ffb3ae" stroke-width="5" stroke-linecap="round"/></svg>`;
+function intro(){P.music(false);P.intro({music:true,goal:'Pass the hand warmer and don\u2019t be holding it when the music stops.',bullets:['Keep passing while the music plays.','Holding it when the music stops means you\u2019re out.'],go:"Let's pass"},setup)}
+function setup(){P.music(false);clearTimeout(timer);P.setup({levels:false,modes:['players'],min:2},st,()=>{st.alive=st.players.map((_,i)=>i);ready()})}
+function ready(){P.music(false);
+app.innerHTML=`<section class="panel center">${warmer(1)}<p class="big">${st.alive.length} still in</p><div class="left">${st.alive.map(i=>`<span class="chip">${esc(st.players[i].name)}</span>`).join('')}</div><button class="btn primary" id="go">Start the music</button></section>`;
+$('#go').onclick=play;scrollTo(0,0)}
+function play(){P.music(true,120+Math.random()*60);
+app.innerHTML=`<section class="panel center">${warmer(0)}<p class="stop" style="color:var(--gold)">Pass it!</p></section>`;
+timer=setTimeout(stop,(8+Math.random()*17)*1000)}
+function stop(){P.music(false);P.sfx.buzz();
+app.innerHTML=`<section class="panel center"><p class="stop">Stop!</p><p class="big">Who's holding it?</p><div class="grid">${st.alive.map(i=>`<button class="pick" data-o="${i}">${esc(st.players[i].name)}</button>`).join('')}</div></section>`;
+app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{st.alive=st.alive.filter(i=>i!==+b.dataset.o);P.sfx.bad();st.alive.length<=1?done():ready()});scrollTo(0,0)}
+function done(){const w=st.alive[0];P.tally.add(st.players[w].name,3);P.sfx.win();
+app.innerHTML=`<section class="panel center"><p class="mut">Round ${st.round} results</p><h2>${esc(st.players[w].name)} wins</h2><p class="big">Last one standing. +3 party points.</p>
+<div class="btns"><button class="btn primary" id="again">Run it back</button><button class="btn alt" id="chg">Change players</button><a class="btn alt" href="board.html">Back to board</a></div></section>`;
+$('#again').onclick=()=>{st.round++;st.alive=st.players.map((_,i)=>i);ready()};$('#chg').onclick=setup;scrollTo(0,0)}
+P.boot(st,intro);
+}
+</script>
+</body></html>

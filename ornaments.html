@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ornament Smash</title>
+<meta name="claude:search" content="A holiday party typing race. Players type words to pop a row of ornaments under a window before the clock reaches 8:00, while a cartoon burglar creeps across the yard. Teams or any number of players take turns, each picking younger kid, older kid, or adult.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.word{font:800 clamp(34px,10vw,56px)/1.1 Nunito,system-ui,sans-serif;text-align:center;color:var(--ink);margin:14px 0 8px;letter-spacing:2px;overflow-wrap:anywhere}
+.word .cap{color:var(--gold);text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
+#ty{text-align:center;font-size:22px;font-weight:800}
+#ty.wrong{animation:wrong .4s;outline:3px solid var(--red)}
+@keyframes wrong{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.orn{transform-box:fill-box;transform-origin:center;transition:transform .25s,opacity .25s}
+.orn.pop{transform:scale(1.8);opacity:0}
+.orn .x{display:none}.orn.gone{opacity:.45}.orn.gone .x{display:inline}
+.orn.next circle:first-of-type{stroke:#fff;stroke-width:4;animation:glow .6s ease-in-out infinite alternate}
+@keyframes glow{to{stroke:#f6c445}}
+#rob{transition:transform .9s linear}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Ornament Smash</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$;
+const W={
+easy:['bow','elf','hat','snow','gift','bell','star','sled','tree','sock','toy','mitt','pie','cold','wrap','box','jar','ice','fun','red'],
+medium:['candy','sleigh','cookie','tinsel','wreath','mitten','carol','frosty','present','chimney','angel','ribbon','winter','pajamas','cocoa','garland','sweater','gingerbread'],
+expert:['ornament','mistletoe','snowflake','reindeer','stocking','fireplace','nutcracker','poinsettia','icicle','blizzard','wrapping','eggnog','chestnuts','evergreen','toboggan','snowplow','fruitcake','candlelight']};
+const LV={easy:{secs:30,need:6,target:6},medium:{secs:26,need:13,target:10},expert:{secs:31,need:15,target:11}};
+const COLS=['#e8413c','#f6c445','#5fd08a','#4f6fd8','#c06ad8','#ff8a3d'];
+
+function scene(n){const gap=440/n;return `<svg viewBox="0 0 600 300" role="img" aria-label="A row of ornaments along a house while a burglar with a health bar sneaks past them">
+<rect width="600" height="300" fill="#16324a"/>
+${[40,110,200,260,330,470,540].map((x,i)=>`<circle cx="${x}" cy="${20+(i*29)%70}" r="2.5" fill="#fdf8ef"/>`).join('')}
+<rect x="0" y="230" width="600" height="70" fill="#eef4f7"/>
+<rect x="120" y="60" width="480" height="180" fill="#8a5630"/>
+<rect x="300" y="78" width="170" height="110" rx="4" fill="#f6d78a"/>
+<path d="M385 78 V188 M300 133 H470" stroke="#5c3519" stroke-width="6"/>
+<rect x="290" y="186" width="190" height="12" rx="3" fill="#5c3519"/>
+<rect x="138" y="228" width="460" height="10" fill="#5c3519"/>
+<text x="560" y="40" text-anchor="end" font-family="Luckiest Guy,system-ui" font-size="28" fill="#f6c445" id="clk">7:00 PM</text>
+${Array.from({length:n},(_,i)=>{const x=150+gap*i+gap/2;return `<g class="orn" id="o${i}"><path class="x" d="M${x-10} 212 l20 20 M${x+10} 212 l-20 20" stroke="#e8413c" stroke-width="4" stroke-linecap="round"/><rect x="${x-4}" y="206" width="8" height="6" fill="#c9c9c9"/><circle cx="${x}" cy="222" r="${Math.min(13,gap/2-3)}" fill="${COLS[i%COLS.length]}"/><circle cx="${x-4}" cy="218" r="3" fill="#fff" opacity=".7"/></g>`}).join('')}
+<g id="fx"></g>
+<g id="rob" style="transform:translate(40px,282px)">
+<rect x="-30" y="-110" width="60" height="9" rx="4" fill="#3a0f0d"/><rect id="hp" x="-30" y="-110" width="60" height="9" rx="4" fill="#5fd08a"/>
+<line x1="-6" y1="-6" x2="-6" y2="-26" stroke="#2a2a33" stroke-width="8" stroke-linecap="round"/><line x1="6" y1="-6" x2="6" y2="-26" stroke="#2a2a33" stroke-width="8" stroke-linecap="round"/>
+<rect x="-16" y="-64" width="32" height="40" rx="12" fill="#3d3d4a"/><rect x="-16" y="-52" width="32" height="5" fill="#e8413c"/>
+<circle cx="0" cy="-76" r="13" fill="#e8b58e"/><rect x="-14" y="-82" width="28" height="7" rx="3" fill="#1b1b22"/>
+<circle cx="-5" cy="-78" r="2" fill="#fff"/><circle cx="5" cy="-78" r="2" fill="#fff"/><path d="M-13 -83 a13 13 0 0 1 26 0z" fill="#2a2a33"/>
+</g></svg>`}
+
+P.run({goal:'Type fast to pop ornaments and zap the burglar before he sneaks past the house.',bullets:['Type each word as it shows up. Capital letters have to match. A wrong word clears when you press Enter.','Each word zaps the glowing ornament, the next one still in front of him.','Land enough zaps before 8:00 PM to knock him out. Faster knockouts score more.'],go:"Let's smash",levels:true,modes:['teams','players'],
+turnLine:p=>`Land ${p.lvl==='easy'&&p.ultra?4:LV[p.lvl||'medium'].target} zaps before 8:00 PM.`,
+play(ctx,done){
+const L=ctx.ultra?{secs:40,need:4,target:4}:LV[ctx.lvl];ctx.stage.innerHTML=`<div class="stage">${scene(L.need)}</div>`;
+ctx.bottom.innerHTML=`<div class="word" id="wd" aria-live="polite"></div><input id="ty" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type the word">`;
+const pool=(ctx.ultra?W.easy.filter(w=>w.length<=3):[...W[ctx.lvl]]).sort(()=>Math.random()-.5);let k=0,popped=0,over=false;
+const wd=$('#wd'),ty=$('#ty'),rob=$('#rob'),clk=$('#clk');
+const caps=w=>{if(ctx.lvl==='easy')return w;const a=[...w];
+if(ctx.lvl==='medium'){if(Math.random()<.6)a[0]=a[0].toUpperCase();return a.join('')}
+const n=Math.random()<.4?2:1;for(let j=0;j<n;j++){const ix=Math.random()<.75?1+Math.floor(Math.random()*(a.length-1)):0;a[ix]=a[ix].toUpperCase()}return a.join('')};
+const next=()=>{const w=caps(pool[k++%pool.length]);wd.dataset.w=w;wd.innerHTML=[...w].map(c=>c!==c.toLowerCase()?`<span class="cap">${c}</span>`:c).join('')};next();ty.focus();
+const start=performance.now(),gap=440/L.need,xo=Array.from({length:L.need},(_,n)=>150+gap*n+gap/2),broken=xo.map(()=>false);
+let rx=40,hp=100,hits=0,f=0;const hpb=$('#hp'),fx=$('#fx');
+const secsLeft=()=>Math.max(0,Math.ceil(L.secs*(1-f)));
+const hud=()=>ctx.hud(`Zaps ${hits} of ${L.target} · 0:${String(secsLeft()).padStart(2,'0')}`);
+const ahead=()=>xo.findIndex((x,i)=>!broken[i]&&x>rx+6);
+function marks(){const nx=ahead();xo.forEach((x,i)=>{const o=$('#o'+i);if(!o||broken[i])return;o.classList.toggle('gone',x<=rx+6);o.classList.toggle('next',i===nx)})}
+hud();marks();
+const tick=setInterval(()=>{f=Math.min(1,(performance.now()-start)/1000/L.secs);const m=Math.floor(f*60);
+clk.textContent=f>=1?'8:00 PM':`7:${String(m).padStart(2,'0')} PM`;rx=40+f*580;rob.style.transform=`translate(${rx}px,282px)`;
+if(f>.85&&Math.floor(f*100)%3===0)P.sfx.beep();
+marks();hud();
+if(f>=1)finish(false);else if(ahead()<0)finish(false)},250);
+function zap(x){const id='z'+Math.random().toString(36).slice(2);
+fx.insertAdjacentHTML('beforeend',`<g id="${id}" style="transition:transform .35s ease-in;transform:translate(${x}px,222px)"><circle r="9" fill="#f6c445"/><circle r="4" fill="#fff"/></g>`);
+const g=document.getElementById(id);g.getBoundingClientRect();
+g.style.transform=`translate(${rx+20}px,200px)`;setTimeout(()=>g.remove(),420)}
+ty.oninput=()=>{if(over)return;const v=ty.value.trim(),t=wd.dataset.w;if(!(ctx.lvl==='easy'?v.toLowerCase()===t:v===t))return;
+ty.value='';const i=ahead();if(i<0){finish(false);return}
+broken[i]=true;$('#o'+i).classList.remove('next');$('#o'+i).classList.add('pop');hits++;
+hp=Math.max(0,100-hits*(100/L.target));P.sfx.crash();zap(xo[i]);
+setTimeout(()=>{if(!hpb)return;hpb.setAttribute('width',60*hp/100);hpb.setAttribute('fill',hp>50?'#5fd08a':hp>25?'#f6c445':'#e8413c');P.sfx.thud()},350);
+marks();hud();
+if(hits>=L.target)finish(true);else next()};
+function finish(won){if(over)return;over=true;clearInterval(tick);ty.disabled=true;wd.textContent='';
+if(won)rob.style.transform='translate(-60px,282px)';
+const left=secsLeft(),zapPts=Math.round(Math.min(hits/L.target,1)*100),bonus=won?Math.round(50*left/L.secs):0,pts=zapPts+bonus;
+done({score:pts,won,head:won?'Burglar zapped':'He slipped past',
+line:won?'Out of health and out of here. He ran for it.':`He got away with ${Math.round(hp)}% health left. Type faster next time.`,
+stat:`${hits} of ${L.target} zaps${won?` · knocked out with ${left}s left`:''} · ${pts} points`})}
+ctx.onKey(e=>{if(e.target===ty&&e.key==='Enter'){e.preventDefault();if(!over&&ty.value.trim()){ty.value='';P.sfx.bad();ty.classList.remove('wrong');void ty.offsetWidth;ty.classList.add('wrong')}return true}})}});
+}
+</script>
+</body></html>

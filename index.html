@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battle Plan party games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{margin:0;background:#0d3a2e;color:#fdf8ef;font:17px/1.5 Nunito,system-ui,sans-serif;height:100%}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:#0a2c23;font-weight:800;font-size:15px;min-height:44px}
+#bar b{color:#f6c445;letter-spacing:2px;font-size:18px}
+#bar button{min-height:36px;border-radius:10px;border:2px solid #bcd6cb;background:transparent;color:#fdf8ef;font:inherit;font-size:13px;padding:2px 10px;cursor:pointer}
+#game{border:0;width:100%;height:calc(100dvh - 44px);display:block;background:#0d3a2e}
+#start{position:fixed;inset:0;background:#0d3a2e;display:grid;place-items:center;padding:16px;overflow:auto}
+.card{background:#135141;border-radius:22px;padding:22px;max-width:480px;width:100%;display:grid;gap:14px}
+h1{font:400 clamp(34px,9vw,48px)/1.05 "Luckiest Guy",system-ui;color:#f6c445;margin:0}
+.btn{min-height:54px;border:0;border-radius:14px;background:#e8413c;color:#fff;font:800 19px Nunito,system-ui;cursor:pointer;width:100%}
+.btn.alt{background:transparent;border:2px solid #bcd6cb;color:#fdf8ef}
+input{font:800 26px Nunito,system-ui;letter-spacing:6px;text-transform:uppercase;text-align:center;min-height:56px;border-radius:12px;border:0;width:100%;background:#fdf8ef;color:#0d2a22}
+.mut{color:#bcd6cb;margin:0}.err{color:#ffb3ae;font-weight:800;min-height:22px;margin:0}
+.or{display:grid;gap:8px}
+button:focus-visible,input:focus-visible{outline:3px solid #f6c445;outline-offset:2px}
+</style></head><body>
+<div id="bar"><span id="st">Battle Plan</span><button id="leave" hidden>Leave party</button></div>
+<iframe id="game" title="Battle Plan games" allow="autoplay"></iframe>
+<div id="start" hidden><div class="card">
+<h1>Battle Plan</h1>
+<p class="mut">One screen hosts the party. Everyone else joins on their phone with the code.</p>
+<button class="btn" id="hostBtn">Host a party</button>
+<div class="or"><label for="code" class="mut">Have a code? Join the party</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="ABCD"><button class="btn alt" id="joinBtn">Join</button><p class="err" id="err" aria-live="polite"></p></div>
+<button class="btn alt" id="soloBtn">Just play on this device</button>
+</div></div>
+<script src="peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),frame=$('#game');
+const qs=new URLSearchParams(location.search),ps=qs.get('ps');
+const OPTS=ps?{host:ps.split(':')[0],port:+(ps.split(':')[1]||9000),path:'/',secure:false}:{};
+const LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ',PFX='battleplan-party-';
+let role='',code='',peer=null,myId='',online=false,hostConn=null,lastPres=null,docs={};
+const conns=new Map(),pres={},subs=new Set();
+const ss={get(){try{return JSON.parse(sessionStorage.getItem('bp.shell'))}catch(e){return null}},set(v){try{sessionStorage.setItem('bp.shell',JSON.stringify(v))}catch(e){}},clear(){try{sessionStorage.removeItem('bp.shell')}catch(e){}}};
+const toFrame=m=>{try{frame.contentWindow.postMessage(Object.assign({bp:1},m),'*')}catch(e){}};
+const others=()=>Object.keys(pres).filter(k=>k!==myId).length;
+function status(msg){const st=$('#st');
+if(!role){st.textContent='Battle Plan · this device only';return}
+if(!online){st.textContent=msg||(role==='host'?'Starting party...':'Connecting to '+code+'...');return}
+st.innerHTML='';const a=document.createElement('span');a.textContent=role==='host'?'Party code ':'Joined ';const b=document.createElement('b');b.textContent=code;const c=document.createElement('span');c.textContent=` · ${others()} other${others()===1?'':'s'} here`;st.append(a,b,c)}
+const list=()=>Object.entries(pres).map(([id,v])=>({peer:id,by:null,isMe:id===myId,sameTab:id===myId,kind:'viewer',guest:false,presence:v.p||{},updatedAt:v.t||0}));
+const pushPeers=()=>{toFrame({ev:'peers',peers:list()});status()};
+const bcast=m=>conns.forEach(c=>{try{c.send(m)}catch(e){}});
+const bcastPeers=()=>{bcast({k:'peers',list:pres});pushPeers()};
+const saveDocs=()=>{try{localStorage.setItem('bp.shell.docs.'+code,JSON.stringify(docs))}catch(e){}};
+function loadFrame(){frame.name=role==='host'?'game-host':(role==='join'?'game-join':'game');
+if(!frame.getAttribute('src'))frame.src='board.html';else{try{frame.contentWindow.location.reload()}catch(e){frame.src=frame.getAttribute('src')}}}
+function hostIn(id,d){if(!d||typeof d!=='object')return;
+if(d.k==='pres'){pres[id]={p:(d.p&&typeof d.p==='object')?d.p:{},t:Date.now()};bcastPeers()}
+else if(d.k==='emit'&&typeof d.t==='string'){bcast({k:'msg',t:d.t,d:d.d,from:id});toFrame({ev:'msg',topic:d.t,data:d.d,from:id,mine:id===myId})}
+else if(d.k==='set'&&typeof d.path==='string'&&/^party\/[a-z]+$/.test(d.path)){docs[d.path]=d.data;saveDocs();bcast({k:'doc',path:d.path,data:d.data});if(subs.has(d.path))toFrame({ev:'doc',path:d.path,data:d.data})}}
+function startHost(){role='host';status();
+try{docs=JSON.parse(localStorage.getItem('bp.shell.docs.'+code))||{}}catch(e){docs={}}
+peer=new Peer(PFX+code,OPTS);
+peer.on('open',id=>{myId=id;online=true;status();loadFrame()});
+peer.on('connection',conn=>{conn.on('open',()=>{conns.set(conn.peer,conn);conn.send({k:'docs',docs});conn.send({k:'peers',list:pres})});
+conn.on('data',d=>hostIn(conn.peer,d));conn.on('close',()=>{conns.delete(conn.peer);delete pres[conn.peer];bcastPeers()})});
+peer.on('error',e=>{if(e.type==='unavailable-id'){status('Reconnecting...');setTimeout(()=>{try{peer.destroy()}catch(x){}startHost()},3000)}else status('Connection trouble: '+e.type)});
+peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}})}
+function clientIn(d){if(!d||typeof d!=='object')return;
+if(d.k==='peers'){Object.keys(pres).forEach(k=>delete pres[k]);Object.assign(pres,d.list||{});pushPeers()}
+else if(d.k==='msg'){toFrame({ev:'msg',topic:d.t,data:d.d,from:d.from,mine:d.from===myId})}
+else if(d.k==='doc'){docs[d.path]=d.data;if(subs.has(d.path))toFrame({ev:'doc',path:d.path,data:d.data})}
+else if(d.k==='docs'){docs=d.docs||{};subs.forEach(p=>toFrame({ev:'doc',path:p,data:docs[p]}))}}
+let first=true;
+function connect(){if(!peer||peer.destroyed)return;hostConn=peer.connect(PFX+code,{reliable:true});
+hostConn.on('open',()=>{online=true;status();if(lastPres)hostConn.send({k:'pres',p:lastPres});if(first){first=false;loadFrame()}});
+hostConn.on('data',clientIn);
+hostConn.on('close',()=>{online=false;status('Lost the party. Reconnecting...');setTimeout(connect,3000)})}
+function startJoin(){role='join';status();peer=new Peer(OPTS);
+peer.on('open',id=>{myId=id;connect()});
+peer.on('error',e=>{if(e.type==='peer-unavailable'){status('No party with code '+code+' yet. Retrying...');setTimeout(connect,3000)}else status('Connection trouble: '+e.type)});
+peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}})}
+addEventListener('message',e=>{if(e.source!==frame.contentWindow)return;const m=e.data;if(!m||!m.bp)return;
+if(m.op==='use'){toFrame({ev:'reply',id:m.id,ok:online,role});return}
+if(!online)return;
+if(m.op==='presence'&&m.patch&&typeof m.patch==='object'){lastPres=Object.assign({},lastPres||{});for(const[k,v]of Object.entries(m.patch)){if(v===null)delete lastPres[k];else lastPres[k]=v}
+if(role==='host'){pres[myId]={p:lastPres,t:Date.now()};bcastPeers()}else hostConn&&hostConn.send({k:'pres',p:lastPres})}
+else if(m.op==='emit'){if(role==='host')hostIn(myId,{k:'emit',t:m.topic,d:m.data});else hostConn&&hostConn.send({k:'emit',t:m.topic,d:m.data})}
+else if(m.op==='set'){if(role==='host')hostIn(myId,{k:'set',path:m.path,data:m.data});else hostConn&&hostConn.send({k:'set',path:m.path,data:m.data})}
+else if(m.op==='sub'&&typeof m.path==='string'){subs.add(m.path);toFrame({ev:'doc',path:m.path,data:docs[m.path]})}});
+function begin(r,c){$('#start').hidden=true;$('#leave').hidden=!r;code=c||'';if(r)ss.set({role:r,code});
+if(r==='host')startHost();else if(r==='join')startJoin();else{role='';status();loadFrame()}}
+$('#hostBtn').onclick=()=>{let c='';for(let i=0;i<4;i++)c+=LETTERS[Math.floor(Math.random()*LETTERS.length)];begin('host',c)};
+const join=()=>{const c=$('#code').value.trim().toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('#err').textContent='Enter the 4-letter code from the host screen.';return}begin('join',c)};
+$('#joinBtn').onclick=join;$('#code').onkeydown=e=>{if(e.key==='Enter')join()};$('#code').oninput=()=>{$('#err').textContent=''};
+$('#soloBtn').onclick=()=>{ss.set({role:'',code:''});begin('','')};
+$('#leave').onclick=()=>{ss.clear();location.reload()};
+const saved=ss.get();const qcode=(qs.get('code')||'').toUpperCase().replace(/[^A-Z]/g,'');
+if(saved)begin(saved.role,saved.code);else if(qcode.length===4)begin('join',qcode);else $('#start').hidden=false;
+}
+</script>
+</body></html>

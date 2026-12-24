@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candy Cane Zipline</title>
+<meta name="claude:search" content="The bonus final of a holiday party game night. The top two teams or players from the party scoreboard race: one side slides a candy cane down a string into a water bottle while the other unwraps a taped-up gift to free the scissors and cut the string. The winner gets bonus points and a champion is crowned.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.pick{min-height:56px;width:100%;border-radius:14px;border:2px solid var(--mut);background:transparent;color:var(--ink);font-weight:800;font-size:19px;cursor:pointer}
+.pick.on{background:var(--gold);border-color:var(--gold);color:#0d2a22}
+.grid{display:grid;gap:10px;margin:14px 0}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:14px 0}
+.vs div{border-radius:18px;padding:14px;font-weight:800;text-align:center}
+.vs .a{background:#5a1f1d}.vs .b{background:#1f2c5e}
+.vs span{font:28px "Luckiest Guy",system-ui;color:var(--gold)}
+.crown{width:120px;display:block;margin:0 auto 8px}
+.sc.top{background:#5a4b12}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Candy Cane Zipline</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$,app=P.app,esc=P.esc;
+const st={sel:[],rnd:0,wins:[0,0]};let tick=null,t0=0;
+const order=()=>st.rnd===0?[0,1]:[1,0];
+function intro(){P.music(false);
+const L=P.tally.list();
+if(L.length<2){app.innerHTML=`<section class="panel center"><h2>Bonus round locked</h2><p class="big">Play some games first. The bonus final needs at least two names on the party scoreboard.</p><div class="btns"><a class="btn primary" href="board.html">Back to board</a></div></section>`;return}
+P.intro({music:true,goal:'The top two face off in the bonus final. Winner takes the party.',bullets:['Zippers: two teammates hold a string with a candy cane hooked on it. Tilt it to slide the cane into a water bottle.','Cutters: unwrap a taped-up gift to free the scissors, then cut the string before the cane lands.','Play twice so each side gets a turn to zip. Each win is worth 5 party points.'],go:'Pick finalists'},()=>pick(L))}
+function pick(L){if(!st.sel.length)st.sel=[L[0].name,L[1].name];
+app.innerHTML=`<section class="panel"><h2>Finalists</h2><p class="mut">The top two are picked for you. Tap to change.</p>
+<div class="grid">${L.map(x=>`<button class="pick ${st.sel.includes(x.name)?'on':''}" data-n="${esc(x.name)}" aria-pressed="${st.sel.includes(x.name)}">${esc(x.name)} \u00b7 ${x.pts}</button>`).join('')}</div>
+<div class="err" id="e" aria-live="polite"></div><button class="btn primary" id="go">Face off</button></section>`;
+app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const n=b.dataset.n;st.sel=st.sel.includes(n)?st.sel.filter(x=>x!==n):[...st.sel,n].slice(-2);pick(L)});
+$('#go').onclick=()=>{if(st.sel.length!==2){$('#e').textContent='Pick exactly two finalists.';return}st.rnd=0;st.wins=[0,0];round()};scrollTo(0,0)}
+function round(){P.music(false);const [z,c]=order();
+app.innerHTML=`<section class="panel center"><p class="mut">Bonus round ${st.rnd+1} of 2</p>
+<div class="vs"><div class="a">${esc(st.sel[z])}<br><small>zips the cane</small></div><span>vs</span><div class="b">${esc(st.sel[c])}<br><small>cuts the string</small></div></div>
+<p class="mut">Hook the cane at the high end, tape the gift shut, then start together.</p><button class="btn primary" id="go">Go!</button></section>`;
+$('#go').onclick=race;scrollTo(0,0)}
+function race(){P.music(true,130);t0=performance.now();const [z,c]=order();
+app.innerHTML=`<section class="panel center"><div class="clock" id="clock" role="timer">0.0</div>
+<div class="grid"><button class="pick" data-w="${z}">${esc(st.sel[z])}: cane in the bottle</button><button class="pick" data-w="${c}">${esc(st.sel[c])}: string cut first</button></div></section>`;
+tick=setInterval(()=>{const c=$('#clock');if(c)c.textContent=((performance.now()-t0)/1000).toFixed(1)},100);
+app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{clearInterval(tick);P.music(false);const w=+b.dataset.w;st.wins[w]++;P.tally.add(st.sel[w],5);P.sfx.win();after(w)});scrollTo(0,0)}
+function after(w){const last=st.rnd>=1;
+app.innerHTML=`<section class="panel center"><h2>${esc(st.sel[w])} wins round ${st.rnd+1}</h2><p class="big">+5 party points.</p>
+<div class="btns"><button class="btn primary" id="go">${last?'Crown the champion':'Swap sides'}</button></div></section>`;
+$('#go').onclick=()=>{if(last)crown();else{st.rnd=1;round()}};scrollTo(0,0)}
+function crown(){const L=P.tally.list();
+app.innerHTML=`<section class="panel center"><svg class="crown" viewBox="0 0 120 80" aria-hidden="true"><path d="M10 70 L18 20 L42 46 L60 10 L78 46 L102 20 L110 70Z" fill="#f6c445" stroke="#b8860b" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="10" r="6" fill="#e8413c"/><circle cx="18" cy="20" r="5" fill="#5fd08a"/><circle cx="102" cy="20" r="5" fill="#4f6fd8"/></svg>
+<p class="mut">Party champion</p><h2>${esc(L[0].name)}</h2>
+<div class="scores">${L.map((x,i)=>`<div class="sc ${i?'':'top'}"><span>${esc(x.name)}</span><b>${x.pts}</b></div>`).join('')}</div>
+<div class="btns"><a class="btn primary" href="board.html">Back to board</a></div></section>`;P.sfx.win();scrollTo(0,0)}
+intro();
+}
+</script>
+</body></html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sticky Stairs</title>
+<meta name="claude:search" content="A two-player holiday word-guessing party game that works like hangman on a staircase. Each wrong letter moves a sock-footed cartoon burglar one step up gooey stairs toward a nail. Play as two teams or any number of players, each picking younger kid, older kid, or adult, and taking turns. Plays with a tap keyboard on phones or a real keyboard on laptops.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d3a2e;--card:#135141;--ink:#fdf8ef;--mut:#bcd6cb;--red:#e8413c;--gold:#f6c445;--ok:#5fd08a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+h1,h2{font-family:"Luckiest Guy",Nunito,system-ui,sans-serif;font-weight:400;letter-spacing:.5px;line-height:1.05;margin:0}
+.btn{min-height:50px;padding:10px 24px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:19px;cursor:pointer}
+.btn.alt{background:transparent;border:2px solid var(--mut);color:var(--ink)}
+.btn:focus-visible,input:focus-visible,.k:focus-visible,.icon:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script src="bridge.js"></script>
+</head><body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:760px;margin:0 auto;padding:14px 16px 4px}
+header h1{font-size:clamp(32px,8vw,46px);color:var(--gold)}
+header small{display:block;color:var(--mut);font-weight:700;font-size:14px}
+.icon{width:48px;height:48px;border-radius:12px;border:2px solid var(--mut);background:transparent;color:var(--ink);font-size:14px;font-weight:800;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:10px 16px 40px}
+.panel{background:var(--card);border-radius:22px;padding:22px}
+.panel h2{font-size:clamp(28px,7vw,40px);margin-bottom:8px}
+.big{font-size:20px;font-weight:800}
+.center{text-align:center}
+fieldset{border:2px solid #2c6d5b;border-radius:16px;margin:14px 0;padding:12px 14px;display:grid;gap:10px}
+legend{font-weight:800;color:var(--gold);padding:0 6px}
+label{display:grid;gap:4px;font-weight:700;font-size:15px;color:var(--mut)}
+input{font-size:18px;min-height:48px;border-radius:10px;border:0;padding:8px 12px;background:var(--ink);color:#0d2a22;width:100%}
+.err{grid-column:1/-1;color:#ffb3ae;font-size:15px;font-weight:700;min-height:20px}
+ul{padding-left:22px;margin:12px 0 22px}li{margin:6px 0}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:800;margin-bottom:8px}
+.meta .left{color:var(--gold)}
+.stage svg{width:100%;height:auto;display:block;border-radius:20px}
+.hint{text-align:center;color:var(--mut);font-weight:700;margin:10px 0 0}
+.word{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0}
+.slot{width:clamp(22px,7vw,34px);height:42px;border-bottom:4px solid var(--ink);text-align:center;font:clamp(22px,6vw,30px)/42px "Luckiest Guy",system-ui}
+.slot.miss{color:var(--red);border-color:var(--red)}
+.gap{width:18px}
+.wg{display:flex;gap:6px;flex-wrap:nowrap}
+.word{column-gap:20px}
+.seg,.lv{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.seg{margin:12px 0}
+.sg{min-height:48px;padding:8px 16px;border-radius:999px;border:2px solid var(--mut);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
+.sg.rm{border-color:#ff9f99;color:#ffb3ae}
+.sg.on{background:var(--gold);border-color:var(--gold);color:#0d2a22}
+.sg:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.kb{display:grid;gap:7px}
+.row{display:flex;justify-content:center;gap:5px}
+.k{flex:1 1 0;max-width:50px;min-height:50px;border:0;border-radius:10px;background:var(--ink);color:#0d2a22;font-weight:800;font-size:19px;cursor:pointer;padding:0}
+.k.hit{background:var(--ok)}.k.miss{background:#3f554e;color:#8fa79e}
+.k:disabled{cursor:default}
+.res{text-align:center;padding:8px 0}
+.res h2{font-size:44px}
+.res.win h2{color:var(--ok)}.res.lose h2{color:var(--red)}
+.res p{margin:6px 0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.scores{display:grid;gap:10px;margin:16px 0}
+.sc{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f4234;border-radius:14px;padding:12px 16px;font-weight:800}
+.sc b{font-family:"Luckiest Guy",system-ui;font-weight:400;font-size:24px;color:var(--gold)}
+.ch{transition:transform .55s cubic-bezier(.4,1.5,.5,1)}
+.ch .o{display:none}.ch.hop .o{display:block}.ch.hop .sm{display:none}
+.ch.hop .bod{animation:hop .45s ease-in-out 5}
+.ch.cheer .bod{animation:cheer .6s ease-in-out 3}
+@keyframes hop{50%{transform:translateY(-22px) rotate(-8deg)}}
+@keyframes cheer{50%{transform:translateY(-26px)}}
+.gift{transition:transform .5s cubic-bezier(.5,0,.8,.4)}
+.burst{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.3);transition:opacity .2s,transform .35s cubic-bezier(.4,1.8,.5,1)}
+.burst.on{opacity:1;transform:scale(1)}
+</style>
+<header><div><h1>Sticky Stairs</h1></div><div style="display:flex;gap:8px"><a class="icon" href="board.html" style="display:grid;place-items:center;text-decoration:none;line-height:1.1;text-align:center">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false" aria-label="Sound on">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script>window.PARTY_LITE=true</script>
+<script src="common.js"></script>
+<script>
+{
+const WORDS={
+easy:[["SNOW","Falls from the sky"],["GIFT","Wrapped up under the tree"],["BELL","Goes jingle"],["STAR","Sits on top of the tree"],["SLED","Ride it down a hill"],["SOCK","Hang it up, or wear it"],["TREE","Gets lights and ornaments"],["ELF","Santa's helper"],["BOW","Goes on top of a present"],["COCOA","Hot drink with marshmallows"],["HAT","Keeps your head warm"],["TOYS","What the elves make"]],
+medium:[["CANDY","Sweet treat"],["COOKIE","Leave some out for Santa"],["SANTA","Says ho ho ho"],["ANGEL","Can go on top of the tree"],["WREATH","Round thing on the front door"],["TINSEL","Shiny strings on the tree"],["SLEIGH","Santa rides in it"],["MITTEN","Warm hand covering"],["CAROL","A song you sing door to door"],["CHIMNEY","Santa comes down it"],["PRESENT","Another word for gift"],["SNOWMAN","Built from snowballs"]],
+expert:[["REINDEER"],["SNOWFLAKE"],["ORNAMENT"],["STOCKING"],["MISTLETOE"],["NUTCRACKER"],["FIREPLACE"],["GARLAND"],["POINSETTIA"],["CHESTNUTS"],["ICICLE"],["BLIZZARD"]],
+x:[["HOT CHOCOLATE"],["UGLY SWEATER"],["SNOWBALL FIGHT"],["GINGERBREAD HOUSE"],["CANDY CANE"],["SILENT NIGHT"],["STOCKING STUFFER"],["CHRISTMAS EVE"],["WINTER WONDERLAND"],["FRUITCAKE"],["NORTH POLE"],["WRAPPING PAPER"]]};
+delete WORDS.x;WORDS.expert=[["GINGERBREAD HOUSE"], ["PEPPERMINT BARK"], ["FROSTED SUGAR COOKIES"], ["MIDNIGHT SNOWFALL"], ["STOCKING STUFFER"], ["WRAPPING PAPER"], ["TWINKLE LIGHTS"], ["SNOWBALL FIGHT"], ["HOT CHOCOLATE BAR"], ["UGLY SWEATER CONTEST"], ["SPICED APPLE CIDER"], ["FIREPLACE MANTEL"], ["EVERGREEN WREATH"], ["CRANBERRY SAUCE"], ["ADVENT CALENDAR"], ["SNOW GLOBE COLLECTION"], ["LAST MINUTE SHOPPING"], ["BLIZZARD WARNING"], ["NORTHERN LIGHTS"], ["CANDY CANE STRIPES"], ["HOLLY BERRIES"], ["TOBOGGAN RUN"], ["POINSETTIA"], ["NUTCRACKER"], ["MISTLETOE"]];
+const TIERS={easy:{steps:9,hint:1,reveal:1,secs:30},medium:{steps:8,hint:0,reveal:0,secs:30},expert:{steps:6,hint:0,reveal:0,secs:15}};
+const LEVELS=[['easy','Younger kid'],['medium','Older kid'],['expert','Adult']];
+const LN=Object.fromEntries(LEVELS),lab=p=>p&&p.lvl&&LN[p.lvl]?`${p.name} (${LN[p.lvl]}${p.lvl==='easy'&&p.ultra?' \u00b7 Ultra easy':''})`:(p?p.name:'');
+const LOSE=["Ouch. Hospital bills are your reward.","He'll be hopping on one foot until New Year's.","Should've worn steel-soled boots.","That yell set off three car alarms down the street.","Good news: the goo broke his fall. Bad news: the nail did not.","Somebody get this guy a bandage and a cookie.","Socks: 0. Nail: 1.","Nailed it. Literally."];
+const TIME=["Time's up. Special delivery from above.","Bonk. Laundry day came early.","Thirty seconds came and went. So did that basket.","Should've looked up."];
+let tmr=null;
+const WIN=["Made it. Those socks live to see another day.","Word cracked. Sticky socks, zero holes.","Safe! The nail is very disappointed.","Clean getaway, sticky feet.","The nail waits for its next victim."];
+const ROWS=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+const fresh=()=>({phase:'intro',mode:'teams',players:[{name:'',lvl:''},{name:'',lvl:''}],order:[],turn:0,round:1,wins:[],used:[],games:[],tallied:0});
+let S=fresh();
+let ac,muted=false;
+
+
+function tone(f,d,type,t0,vol){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(t0||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sfx={
+good(){tone(660,.12,'triangle');tone(880,.16,'triangle',.08)},
+step(){tone(150,.18,'square',0,.1);tone(85,.25,'sine',.04,.18)},
+win(){[523,659,784,1047].forEach((f,i)=>tone(f,.24,'triangle',i*.11))},
+lose(){tone(1100,.08,'sawtooth',0,.1);[700,520,380,240,160].forEach((f,i)=>tone(f,.2,'sawtooth',.1+i*.11,.09))}};
+
+const X0=40,W0=520,TOP=310,RISE=200;
+const geo=N=>({w:W0/(N+1),h:RISE/N});
+const pos=(N,m)=>{const g=geo(N);return[X0+m*g.w+g.w/2,TOP-m*g.h]};
+
+function stairs(N,m){
+const {w,h}=geo(N);
+let pts=`${X0},360 `;
+for(let k=0;k<=N;k++){const y=TOP-k*h;pts+=`${X0+k*w},${y} ${X0+(k+1)*w},${y} `}
+pts+=`${X0+(N+1)*w},360`;
+let deco='';
+for(let k=0;k<=N;k++){const x=X0+k*w,y=TOP-k*h;deco+=`<rect x="${x}" y="${y-3}" width="${w}" height="7" fill="#c48a52"/>`;
+if(k>0&&k<N){deco+=`<rect x="${x+3}" y="${y-5}" width="${w-6}" height="8" rx="4" fill="#3b2413"/>`;
+const d1=8+((k*7)%10),d2=6+((k*5)%9);
+deco+=`<path d="M${x+5} ${y} v${d1} a3.5 3.5 0 0 0 7 0 v-${d1}z M${x+w*.55} ${y+2} v${d2} a3 3 0 0 0 6 0 v-${d2}z" fill="#3b2413"/>`}}
+const [nx,ny]=pos(N,N);
+const nail=`<path d="M${nx-2.5} ${ny-2} L${nx-2.5} ${ny-22} L${nx} ${ny-31} L${nx+2.5} ${ny-22} L${nx+2.5} ${ny-2}z" fill="#d7dde2" stroke="#6f7a84" stroke-width="1.2"/><path d="M${nx+9} ${ny-36} l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#fff"/>`;
+let lights='<path d="M0 22 Q75 44 150 22 T300 22 T450 22 T600 22" fill="none" stroke="#0b2a21" stroke-width="2"/>';
+const cols=['#e8413c','#f6c445','#5fd08a','#58a6ff'];
+for(let i=0;i<16;i++){const x=18+i*38,y=22+Math.abs(Math.sin((x/150)*Math.PI))*18+6;lights+=`<ellipse cx="${x}" cy="${y}" rx="6" ry="9" fill="${cols[i%4]}"/>`}
+const [cx,cy]=pos(N,m);
+return `<svg viewBox="0 0 600 360" role="img" aria-label="A cartoon burglar in socks on a gooey staircase with a nail on the top step">
+<rect width="600" height="360" fill="#1d5f4c"/>
+<rect x="420" y="60" width="120" height="0" fill="none"/>
+${lights}
+<polygon points="${pts}" fill="#8a5630" stroke="#5c3519" stroke-width="2"/>
+${deco}${nail}
+<g class="gift" style="transform:translate(${cx}px,-70px)"><path d="M-30 -44 H30 L24 0 H-24Z" fill="#d9c7a0" stroke="#8a6d3b" stroke-width="2.5"/>
+${[-18,-6,6,18].map(x=>`<line x1="${x}" y1="-40" x2="${x*0.8}" y2="-3" stroke="#8a6d3b" stroke-width="2"/>`).join('')}
+<line x1="-28" y1="-28" x2="28" y2="-28" stroke="#8a6d3b" stroke-width="2"/><line x1="-26" y1="-14" x2="26" y2="-14" stroke="#8a6d3b" stroke-width="2"/>
+<rect x="-34" y="-50" width="68" height="8" rx="4" fill="#c4ab78" stroke="#8a6d3b" stroke-width="2"/>
+<rect x="-14" y="-70" width="28" height="22" rx="2" fill="#e8413c" stroke="#7c1714" stroke-width="2"/><rect x="-3" y="-70" width="6" height="22" fill="#f6c445"/>
+<path d="M0 -70 q-10 -10 -13 -1 q3 4 13 1 q10 3 13 -1 q-3 -9 -13 1z" fill="#f6c445" stroke="#b8860b" stroke-width="1.2"/></g>
+<g class="burst" transform="translate(${nx+40} ${ny-110})"><polygon points="${star()}" fill="#f6c445" stroke="#e8413c" stroke-width="3"/><text x="0" y="6" text-anchor="middle" font-family="Luckiest Guy,system-ui" font-size="17" fill="#c81f1a">YOWCH</text></g>
+<g class="ch" style="transform:translate(${cx}px,${cy}px)"><g class="bod">
+<line x1="-6" y1="-6" x2="-6" y2="-28" stroke="#26263a" stroke-width="8" stroke-linecap="round"/>
+<line x1="6" y1="-6" x2="6" y2="-28" stroke="#26263a" stroke-width="8" stroke-linecap="round"/>
+<ellipse cx="-9" cy="-4" rx="10" ry="5.5" fill="#fff"/><ellipse cx="9" cy="-4" rx="10" ry="5.5" fill="#fff"/>
+<rect x="-11" y="-11" width="8" height="3" fill="#e8413c"/><rect x="3" y="-11" width="8" height="3" fill="#e8413c"/>
+<line x1="-14" y1="-54" x2="-26" y2="-36" stroke="#3567c8" stroke-width="7" stroke-linecap="round"/>
+<line x1="14" y1="-54" x2="26" y2="-36" stroke="#3567c8" stroke-width="7" stroke-linecap="round"/>
+<rect x="-16" y="-64" width="32" height="40" rx="12" fill="#3567c8"/>
+<rect x="-16" y="-48" width="32" height="5" fill="#fdf8ef"/>
+<circle cx="0" cy="-76" r="13" fill="#f1c39b"/>
+<rect x="-12" y="-80" width="24" height="7" rx="3" fill="#26263a"/>
+<circle cx="-5" cy="-76" r="2" fill="#fff"/><circle cx="5" cy="-76" r="2" fill="#fff"/>
+<path d="M-13 -80 a13 13 0 0 1 26 0z" fill="#c62f2f"/><circle cx="0" cy="-94" r="4.5" fill="#fdf8ef"/>
+<path class="sm" d="M-5 -69 q5 4 10 0" fill="none" stroke="#5a2b1b" stroke-width="2" stroke-linecap="round"/>
+<ellipse class="o" cx="0" cy="-68" rx="3.5" ry="4.5" fill="#5a2b1b"/>
+</g></g></svg>`}
+function star(){let p=[];for(let i=0;i<20;i++){const r=i%2?22:40,a=i*Math.PI/10;p.push((Math.cos(a)*r*1.3).toFixed(1)+','+(Math.sin(a)*r).toFixed(1))}return p.join(' ')}
+
+const cur=()=>S.games[S.order[S.turn]];
+
+function makeGame(p){
+const t=p.lvl,T=t==='easy'&&p.ultra?{steps:11,hint:1,reveal:2,secs:45}:TIERS[t];
+let pool=WORDS[t].filter(w=>!S.used.includes(w[0]));if(!pool.length){S.used=S.used.filter(u=>!WORDS[t].some(w=>w[0]===u));pool=WORDS[t]}
+const [word,hint]=pick(pool);S.used.push(word);
+const g={word,hint:T.hint?hint||'':'',steps:T.steps,secs:T.secs,guessed:[],misses:0,done:0,won:0,line:''};
+if(T.reveal){const ls=[...new Set(word.replace(/ /g,''))].sort(()=>Math.random()-.5);g.guessed.push(...ls.slice(0,Math.min(T.reveal,ls.length-1)))}
+return g}
+
+function newRound(){S.games=S.players.map(makeGame);S.turn=0;S.tallied=0;S.phase='turn';render()}
+const who=()=>S.mode==='teams'?'Team':'Player';
+
+function vSetup(){Party.setup({levels:true,modes:['teams','players']},S,()=>{S.wins=S.players.map(()=>0);S.round=1;S.order=S.players.map((_,i)=>i);newRound()})}
+
+function vIntro(){
+app.innerHTML=`<section class="panel"><p class="big" style="margin-top:0">Crack the secret word before you step on a nail.</p>
+<ul><li>Every wrong letter guessed is a tar covered step closer to Tetanus.</li><li>Beat the clock. Look out above if it runs out.</li></ul>
+${Party.cueBlock(false)}<button class="btn primary" id="go">Let's climb</button></section>`;Party.cueBind();
+$('#go').onclick=()=>{tone(0.01,.01);S.phase='setup';render()}}
+
+function vTurn(){
+const i=S.order[S.turn],p=S.players[i],g=S.games[i],n=S.order.length;
+app.innerHTML=`<section class="panel center"><p class="mut">Round ${S.round}</p>
+<h2>${esc(p.name)}, step right up</h2>
+<p class="big">${g.steps} sticky steps between you and the nail. ${g.secs||30} seconds on the clock.</p>
+<button class="btn primary" id="go">Go</button></section>`;
+$('#go').onclick=()=>{S.phase='play';render()}}
+
+function vPlay(){
+const i=S.order[S.turn],p=S.players[i],g=S.games[i];
+app.innerHTML=`<section><div class="meta"><span>${esc(lab(p))}</span><span class="left" id="left"></span></div>
+<div class="stage">${stairs(g.steps,g.misses)}</div>
+${g.hint?`<p class="hint">Hint: ${esc(g.hint)}</p>`:''}
+<div class="word" id="word" aria-live="polite"></div>
+<div id="bottom"></div></section>`;
+$('#bottom').onclick=e=>{const b=e.target.closest('.k');if(b&&!b.disabled)guess(b.dataset.k);if(e.target.id==='next')nextTurn()};
+if(g.tl==null)g.tl=g.secs||30;
+clearInterval(tmr);if(!g.done)tmr=setInterval(()=>{const g=cur();if(g.done){clearInterval(tmr);return}g.tl--;if(g.tl<=5&&g.tl>0)tone(880,.1,'square',0,.07);
+if(g.tl<=0){clearInterval(tmr);g.done=1;g.won=0;g.timeout=1;g.line=pick(TIME);tone(140,.4,'square',0,.15);setTimeout(()=>tone(70,.5,'sine',0,.25),450);setTimeout(sfx.lose,700)}upd()},1000);
+upd()}
+
+function upd(){
+const g=cur(),ch=document.querySelector('.ch');
+const [x,y]=pos(g.steps,Math.min(g.misses,g.steps));
+ch.style.transform=`translate(${x}px,${y}px)`;
+ch.classList.toggle('hop',!!(g.done&&!g.won));
+ch.classList.toggle('cheer',!!(g.done&&g.won));
+document.querySelector('.burst').classList.toggle('on',!!(g.done&&!g.won&&!g.timeout));
+const gift=document.querySelector('.gift');gift.style.transform=g.timeout?`translate(${x}px,${y-96}px)`:`translate(${x}px,-60px)`;
+const left=g.steps-g.misses;
+$('#left').textContent=g.done?'':`${left} step${left===1?'':'s'} left · 0:${String(Math.max(0,g.tl??30)).padStart(2,'0')}`;
+$('#word').innerHTML=g.word.split(' ').map(w=>`<span class="wg">${[...w].map(c=>g.guessed.includes(c)?`<span class="slot">${c}</span>`:g.done?`<span class="slot miss">${c}</span>`:'<span class="slot"></span>').join('')}</span>`).join('');
+if(g.done){
+$('#bottom').innerHTML=`<div class="res ${g.won?'win':'lose'}"><h2>${g.won?'Safe!':g.timeout?'Bonk!':'Yowch!'}</h2><p class="big">${esc(g.line)}</p>${g.won?`<p class="mut">${left} step${left===1?'':'s'} to spare.</p>`:''}<div class="btns"><button class="btn primary" id="next">${S.turn<S.order.length-1?'Next up':S.order.length>1?'See who won':'Done'}</button></div></div>`}
+else{
+$('#bottom').innerHTML=`<div class="kb">${ROWS.map(r=>`<div class="row">${[...r].map(L=>{const used=g.guessed.includes(L),cls=used?(g.word.includes(L)?'hit':'miss'):'';return`<button class="k ${cls}" data-k="${L}" ${used?'disabled':''} aria-label="${L}">${L}</button>`}).join('')}</div>`).join('')}</div>`}}
+
+function guess(L){
+const g=cur();if(g.done||g.guessed.includes(L))return;
+g.guessed.push(L);
+if(g.word.includes(L))sfx.good();else{g.misses++;sfx.step()}
+const solved=[...g.word].every(c=>c===' '||g.guessed.includes(c));
+if(solved){g.done=1;g.won=1;g.line=pick(WIN);setTimeout(sfx.win,200)}
+else if(g.misses>=g.steps){g.done=1;g.won=0;g.line=pick(LOSE);setTimeout(sfx.lose,450)}
+upd()}
+
+function nextTurn(){if(S.turn<S.order.length-1){S.turn++;S.phase='turn'}else S.phase='final';render()}
+
+function vFinal(){
+const r=S.order.map(i=>{const g=S.games[i];return{i,name:S.players[i].name,g,score:g.won?g.steps-g.misses:-1}});
+const best=Math.max(...r.map(x=>x.score)),top=r.filter(x=>x.score===best),solo=r.length===1;
+let head;
+if(solo)head=best<0?'Nailed. Literally.':'Clean getaway';else if(best<0)head='Everybody got nailed';else if(top.length>1)head='Dead even';else head=`${top[0].name} takes the round`;
+const addPts=(n,p)=>{if(window.Party){Party.tally.add(n,p);return}n=String(n||'').trim();if(!n||!p)return;try{const t=JSON.parse(localStorage.getItem('bp.tally'))||{},k=n.toLowerCase();t[k]=t[k]||{name:n,pts:0};t[k].pts+=p;t[k].name=n;localStorage.setItem('bp.tally',JSON.stringify(t))}catch(e){}};
+if(!S.tallied){if(!solo&&best>=0&&top.length===1)S.wins[top[0].i]++;r.forEach(x=>addPts(x.name,solo?(x.g.won?1:0):(x.score===best&&best>=0?(top.length>1?2:3):(x.g.won?1:0))));S.tallied=1}
+const board=S.players.map((p,i)=>({p,w:S.wins[i]})).sort((a,b)=>b.w-a.w);
+app.innerHTML=`<section class="panel center"><p class="mut">Round ${S.round} results</p><h2>${esc(head)}</h2>
+<div class="scores">${r.map(x=>`<div class="sc"><span>${esc(x.name)}</span><span class="mut">${x.g.won?`Made it, ${x.score} step${x.score===1?'':'s'} to spare`:x.g.timeout?'Ran out of time':'Stepped on the nail'}</span></div>`).join('')}</div>
+${solo?'':`<p class="mut">Rounds won</p>
+<div class="scores">${board.map(x=>`<div class="sc"><span>${esc(x.p.name)}</span><b>${x.w}</b></div>`).join('')}</div>`}
+<div class="btns"><button class="btn primary" id="again">Run it back</button><button class="btn alt" id="teams">Change players</button><a class="btn alt" href="board.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to board</a></div></section>`;
+$('#again').onclick=()=>{S.round++;S.order.push(S.order.shift());newRound()};
+$('#teams').onclick=()=>{S.phase='setup';render()};
+}
+
+function render(){clearInterval(tmr);({setup:vSetup,intro:vIntro,turn:vTurn,play:vPlay,final:vFinal}[S.phase]||vSetup)();window.scrollTo(0,0)}
+
+addEventListener('keydown',e=>{
+if(e.metaKey||e.ctrlKey||e.altKey)return;
+const inInput=e.target.tagName==='INPUT';
+if(e.key==='Enter'){const b=document.querySelector('.primary');if(b){e.preventDefault();b.click()}return}
+if(inInput)return;
+if(S.phase==='play'&&/^[a-z]$/i.test(e.key)){e.preventDefault();guess(e.key.toUpperCase())}});
+
+$('#mute').onclick=e=>{muted=!muted;const b=e.currentTarget;b.setAttribute('aria-pressed',muted);b.setAttribute('aria-label',muted?'Sound off':'Sound on');b.innerHTML=muted?'Sound<br>off':'Sound<br>on'};
+
+const H=window.claude?.hot;
+H?.snapshot?.(()=>S);
+const start=d=>{if(d&&d.phase&&d.mode&&d.players)S=d;render()};
+H?.ready?H.ready(start):start(H?.data??{});
+}
+</script>
+</body></html>

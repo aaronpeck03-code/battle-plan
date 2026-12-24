@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Freeze Dance</title>
+<meta name="claude:search" content="An in-room holiday party freeze dance. Music plays while everyone dances, then a cartoon burglar peeks in a window on screen and anyone still moving is out. The screen plays music, stops at random, and tracks who is left until one dancer remains.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.win svg{width:100%;height:auto;display:block;border-radius:20px}
+#peek{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.left{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.chip{background:#0f4234;border-radius:99px;padding:6px 14px;font-weight:800}
+.pick{min-height:52px;width:100%;border-radius:14px;border:2px solid var(--mut);background:transparent;color:var(--ink);font-weight:800;font-size:19px;cursor:pointer}
+.pick.on{background:var(--red);border-color:var(--red)}
+.grid{display:grid;gap:10px;margin:14px 0}
+.call{font:clamp(48px,14vw,90px)/1 "Luckiest Guy",system-ui;margin:10px 0}
+.notes{animation:bop .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes bop{to{transform:translateY(-10px)}}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Freeze Dance</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$,app=P.app,esc=P.esc;
+const st={mode:'players',players:[],alive:[],round:1};
+P.snap(st);let timer=null;
+const scene=peek=>`<div class="win"><svg viewBox="0 0 600 300" role="img" aria-label="${peek?'A burglar peeks in through the window':'A dark window with music notes floating by'}">
+<rect width="600" height="300" fill="#5a1f1d"/>
+<rect x="150" y="30" width="300" height="230" rx="8" fill="#8a5630"/>
+<rect x="170" y="50" width="260" height="190" fill="#16324a"/>
+${[200,260,330,390].map((x,i)=>`<circle cx="${x}" cy="${70+(i*23)%60}" r="2.5" fill="#fdf8ef"/>`).join('')}
+<g id="peek" style="transform:translateY(${peek?0:150}px)">
+<circle cx="300" cy="200" r="52" fill="#e8b58e"/><rect x="246" y="178" width="108" height="26" rx="8" fill="#1b1b22"/>
+<circle cx="278" cy="190" r="8" fill="#fff"/><circle cx="322" cy="190" r="8" fill="#fff"/><circle cx="280" cy="191" r="4" fill="#111"/><circle cx="324" cy="191" r="4" fill="#111"/>
+<path d="M248 182 a52 52 0 0 1 104 0z" fill="#2a2a33"/><ellipse cx="300" cy="226" rx="10" ry="7" fill="#5a2b1b"/>
+<path d="M248 236 q-6 -20 6 -26 M352 236 q6 -20 -6 -26" stroke="#e8b58e" stroke-width="14" stroke-linecap="round" fill="none"/></g>
+<rect x="170" y="240" width="260" height="20" fill="#5c3519"/><path d="M300 50 V240 M170 145 H430" stroke="#5c3519" stroke-width="7"/>
+${peek?'':`<g class="notes"><path d="M70 120 v-50 l30 -8 v50" stroke="#f6c445" stroke-width="6" fill="none"/><circle cx="64" cy="122" r="10" fill="#f6c445"/><circle cx="94" cy="114" r="10" fill="#f6c445"/>
+<path d="M520 150 v-45" stroke="#5fd08a" stroke-width="6"/><circle cx="514" cy="152" r="10" fill="#5fd08a"/></g>`}
+<path d="M0 12 Q75 34 150 12 T300 12 T450 12 T600 12" fill="none" stroke="#0b2a21" stroke-width="2"/>
+${Array.from({length:16},(_,i)=>{const x=18+i*38,y=12+Math.abs(Math.sin((x/150)*Math.PI))*18+6;return `<ellipse cx="${x}" cy="${y}" rx="6" ry="9" fill="${['#e8413c','#f6c445','#5fd08a','#4f6fd8'][i%4]}"/>`}).join('')}
+</svg></div>`;
+function intro(){P.music(false);P.intro({music:true,goal:'Dance while the music plays, and freeze when the burglar peeks in the window.',bullets:['Anyone still moving when he peeks is out.','Last dancer standing wins.'],go:"Let's dance"},setup)}
+function setup(){P.music(false);clearTimeout(timer);P.setup({levels:false,modes:['players'],min:2},st,()=>{st.alive=st.players.map((_,i)=>i);ready()})}
+function ready(){P.music(false);
+app.innerHTML=`<section class="panel center">${scene(false)}<p class="big">${st.alive.length} dancers left</p><div class="left">${st.alive.map(i=>`<span class="chip">${esc(st.players[i].name)}</span>`).join('')}</div><button class="btn primary" id="go">Start the music</button></section>`;
+$('#go').onclick=play;scrollTo(0,0)}
+function play(){P.music(true,140+Math.random()*50);
+app.innerHTML=`<section class="panel center">${scene(false)}<p class="call" style="color:var(--gold)">Dance!</p></section>`;
+timer=setTimeout(peek,(6+Math.random()*10)*1000)}
+function peek(){P.music(false);P.sfx.buzz();const out=new Set();
+const draw=()=>{app.innerHTML=`<section class="panel center">${scene(true)}<p class="call" style="color:var(--red)">Freeze!</p><p class="big">Who moved? Tap everyone who's out.</p>
+<div class="grid">${st.alive.map(i=>`<button class="pick ${out.has(i)?'on':''}" data-o="${i}" aria-pressed="${out.has(i)}">${esc(st.players[i].name)}</button>`).join('')}</div>
+<button class="btn primary" id="go">${out.size?'Next song':'Nobody moved. Next song'}</button></section>`;
+app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const i=+b.dataset.o;out.has(i)?out.delete(i):out.add(i);draw()});
+$('#go').onclick=()=>{const left=st.alive.filter(i=>!out.has(i));if(left.length===0){st.alive=st.alive.filter(i=>out.has(i));done(true);return}
+st.alive=left;if(out.size)P.sfx.bad();st.alive.length<=1?done():ready()}};
+draw();scrollTo(0,0)}
+function done(tie){const ws=st.alive;ws.forEach(w=>P.tally.add(st.players[w].name,ws.length>1?2:3));P.sfx.win();
+const names=ws.map(w=>esc(st.players[w].name)).join(' and ');
+app.innerHTML=`<section class="panel center"><p class="mut">Round ${st.round} results</p><h2>${tie?`Everyone moved. ${names} share it`:`${names} wins`}</h2><p class="big">${ws.length>1?'+2 party points each.':'Last dancer standing. +3 party points.'}</p>
+<div class="btns"><button class="btn primary" id="again">Run it back</button><button class="btn alt" id="chg">Change players</button><a class="btn alt" href="board.html">Back to board</a></div></section>`;
+$('#again').onclick=()=>{st.round++;st.alive=st.players.map((_,i)=>i);ready()};$('#chg').onclick=setup;scrollTo(0,0)}
+P.boot(st,intro);
+}
+</script>
+</body></html>

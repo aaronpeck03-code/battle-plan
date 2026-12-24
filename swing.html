@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swing Shot</title>
+<meta name="claude:search" content="A holiday party timing game. A heavy sack swings from a ceiling beam, and players tap at the right moment to knock a sneaky cartoon burglar off a stepladder into a pile of pillows. Teams or any number of players take turns, each picking younger kid, older kid, or adult.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.bar{position:relative;height:34px;border-radius:99px;background:#0f4234;margin:14px 0 6px;overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;background:rgba(95,208,138,.45);border-left:3px solid var(--ok);border-right:3px solid var(--ok)}
+.dot{position:absolute;top:3px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(246,196,69,.35)}
+.go{width:100%;min-height:72px;font-size:26px;margin-top:10px}
+.pips{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.pip{width:18px;height:18px;border-radius:50%;background:#2c6d5b}
+.pip.hit{background:var(--ok)}.pip.miss{background:var(--red)}
+#bg{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Swing Shot</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$;
+const LV={easy:{speed:2.7,zone:.12},medium:{speed:3.6,zone:.08},expert:{speed:4.6,zone:.05}};
+const HIT=['Timber! Straight into the pillow pile.','Special delivery: one sack to the face.','He came for the attic. He got a pillow nap.','Bullseye. That burglar is seeing stars.'];
+const MISS=['He grabbed the rope. Not your best swing.','Whiff. He is still sneaking around.','Too slow. He dodged it like a pro.'];
+const SHOTS=3;
+
+function scene(){return `<svg viewBox="0 0 600 320" role="img" aria-label="A sack swings from a ceiling beam toward a burglar climbing a stepladder to the attic">
+<rect width="600" height="320" fill="#2f6b57"/>
+${Array.from({length:12},(_,i)=>`<rect x="${i*52}" y="40" width="22" height="250" fill="#2a6150"/>`).join('')}
+<rect x="0" y="290" width="600" height="30" fill="#8a5630"/><rect x="0" y="286" width="600" height="6" fill="#5c3519"/>
+<rect x="0" y="0" width="600" height="40" fill="#e9e2d0"/><rect x="0" y="40" width="600" height="18" fill="#7a4a2a"/><rect x="0" y="58" width="600" height="6" fill="#5c3519"/>
+<rect x="430" y="40" width="110" height="10" fill="#1b1b22"/>
+<rect x="60" y="110" width="90" height="110" rx="4" fill="#f6d78a"/><path d="M105 110 V220 M60 165 H150" stroke="#5c3519" stroke-width="5"/>
+<ellipse cx="548" cy="292" rx="56" ry="16" fill="#c06ad8"/><ellipse cx="530" cy="280" rx="30" ry="14" fill="#f5a3c7"/><ellipse cx="566" cy="282" rx="26" ry="12" fill="#9cc7f0"/>
+<g stroke="#c9a46a" stroke-width="7" stroke-linecap="round"><line x1="438" y1="288" x2="476" y2="72"/><line x1="514" y1="288" x2="476" y2="72"/></g>
+${[110,150,190,230,265].map(y=>{const t=(y-72)/216;return `<line x1="${476-38*t}" y1="${y}" x2="${476+38*t}" y2="${y}" stroke="#a8743f" stroke-width="6" stroke-linecap="round"/>`}).join('')}
+<g id="swing" style="transform-origin:300px 58px"><line x1="300" y1="58" x2="300" y2="170" stroke="#c9a46a" stroke-width="5"/>
+<path d="M266 170 Q300 156 334 170 L344 230 Q300 248 256 230Z" fill="#a8743f" stroke="#6b4422" stroke-width="3"/>
+<path d="M270 168 q30 -16 60 0" fill="none" stroke="#6b4422" stroke-width="4"/>
+<circle cx="285" cy="202" r="9" fill="#fdf8ef"/><circle cx="310" cy="210" r="9" fill="#fdf8ef"/><circle cx="298" cy="192" r="8" fill="#fdf8ef"/></g>
+<g id="bg" style="transform:translate(476px,190px)"><g id="bgb"><line x1="-7" y1="-6" x2="-7" y2="-30" stroke="#2a2a33" stroke-width="9" stroke-linecap="round"/><line x1="7" y1="-6" x2="7" y2="-30" stroke="#2a2a33" stroke-width="9" stroke-linecap="round"/>
+<ellipse cx="-10" cy="-3" rx="11" ry="5" fill="#1b1b22"/><ellipse cx="10" cy="-3" rx="11" ry="5" fill="#1b1b22"/>
+<rect x="-18" y="-72" width="36" height="46" rx="13" fill="#3d3d4a"/>
+<rect x="-18" y="-58" width="36" height="6" fill="#e8413c"/>
+<line x1="-15" y1="-62" x2="-34" y2="-46" stroke="#3d3d4a" stroke-width="8" stroke-linecap="round"/>
+<line x1="15" y1="-62" x2="30" y2="-42" stroke="#3d3d4a" stroke-width="8" stroke-linecap="round"/>
+<circle cx="0" cy="-86" r="15" fill="#e8b58e"/>
+<rect x="-16" y="-92" width="32" height="8" rx="3" fill="#1b1b22"/>
+<circle cx="-6" cy="-88" r="2.2" fill="#fff"/><circle cx="6" cy="-88" r="2.2" fill="#fff"/>
+<path d="M-15 -94 a15 15 0 0 1 30 0z" fill="#2a2a33"/>
+<path d="M-6 -78 q6 3 12 0" fill="none" stroke="#5a2b1b" stroke-width="2" stroke-linecap="round"/>
+<g id="stars" opacity="0"><path d="M-22 -112 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#f6c445"/><path d="M18 -116 l2 5 5 1 -4 3 1 5 -4 -2 -4 2 1 -5 -4 -3 5 -1z" fill="#f6c445"/></g>
+</g></g></svg>`}
+
+P.run({goal:'Stop the swing at the right moment to knock the burglar off the ladder.',bullets:[`You get ${SHOTS} swings.`,'Tap Swing or press Enter when the light is in the green.'],go:"Let's swing",levels:true,modes:['teams','players'],
+turnLine:()=>`${SHOTS} swings. Make them count.`,
+play(ctx,done){
+const L=ctx.ultra?{speed:1.8,zone:.22}:LV[ctx.lvl];ctx.stage.innerHTML=`<div class="stage">${scene()}</div>`;
+ctx.bottom.innerHTML=`<div class="bar"><div class="zone" style="left:${(1-L.zone)/2*100}%;width:${L.zone*100}%"></div><div class="dot" id="dot"></div></div>
+<div class="pips">${Array.from({length:SHOTS},(_,i)=>`<span class="pip" id="pp${i}"></span>`).join('')}</div>
+<p class="center big" id="msg" aria-live="polite" style="min-height:30px;margin:4px 0"></p>
+<button class="btn primary go" id="sw">Swing</button>`;
+let shot=0,hits=0,acc=0,t0=performance.now(),raf=0,busy=false,pos=0;
+const sw=$('#swing'),bg=$('#bg'),bgb=$('#bgb'),dot=$('#dot');
+ctx.hud(`Swing 1 of ${SHOTS}`);
+function loop(now){if(!busy){pos=Math.sin((now-t0)/1000*L.speed);sw.style.transform=`rotate(${-pos*38}deg)`;dot.style.left=`${(pos+1)/2*100}%`}raf=requestAnimationFrame(loop)}
+raf=requestAnimationFrame(loop);
+function fire(){if(busy)return;busy=true;const p=(pos+1)/2,hit=Math.abs(p-.5)<=L.zone/2;
+if(hit){hits++;acc+=Math.round((1-Math.abs(p-.5)/(L.zone/2))*100);P.sfx.thud();
+sw.style.transition='transform .25s';sw.style.transform='rotate(-48deg)';
+bg.style.transform='translate(548px,286px) rotate(80deg)';$('#stars').setAttribute('opacity','1');
+$('#pp'+shot).classList.add('hit');$('#msg').textContent=P.pick(HIT)}
+else{P.sfx.bad();sw.style.transition='transform .3s';sw.style.transform=`rotate(${-pos*38}deg)`;
+bg.style.transform='translate(452px,176px) rotate(-12deg)';$('#pp'+shot).classList.add('miss');$('#msg').textContent=P.pick(MISS)}
+shot++;
+setTimeout(()=>{sw.style.transition='';bg.style.transform='translate(476px,190px)';$('#stars').setAttribute('opacity','0');
+if(shot>=SHOTS){cancelAnimationFrame(raf);$('#sw').remove();const won=hits>=2;
+done({score:hits*1000+acc,won,head:won?'Direct hits!':'He got away',line:won?'That burglar will think twice about this porch.':'He is still lurking. Better aim next round.',stat:`${hits} of ${SHOTS} hits`})}
+else{$('#msg').textContent='';ctx.hud(`Swing ${shot+1} of ${SHOTS}`);t0=performance.now()-Math.random()*1500;busy=false}},1300)}
+$('#sw').onclick=fire;
+ctx.onKey(e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fire();return true}})}});
+}
+</script>
+</body></html>

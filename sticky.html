@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sticky, Icky Spider</title>
+<meta name="claude:search" content="A holiday party maze game. A scrolling maze chase: players use arrow keys or on-screen arrow buttons to steer a spider in a Santa hat with sticky tinsel feet, staying ahead of creeping goo, dodging pop-up walls, and catching two cartoon robbers before they run out the door.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+#cv{width:100%;display:block;border-radius:20px;touch-action:none;background:#f3ead7}
+.tries{display:flex;gap:8px;justify-content:center;margin:10px 0 0;font-weight:800;align-items:center}
+.try{width:18px;height:18px;border-radius:50%;background:var(--ok)}
+.try.used{background:#3f554e}
+.pad{display:grid;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,64px);gap:8px;justify-content:center;margin:12px 0 0;user-select:none;-webkit-user-select:none}
+.pad button{border:0;border-radius:16px;background:var(--ink);color:#0d2a22;display:grid;place-items:center;touch-action:none;cursor:pointer}
+.pad button.on{background:var(--gold)}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Sticky, Icky Spider</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$;
+const LV={ultra:{c:5,lead:2,rob:.5,scroll:.3,pop:0,rad:.17},easy:{c:6,lead:3,rob:.6,scroll:.42,pop:6,rad:.2},medium:{c:7,lead:4,rob:.72,scroll:.55,pop:4,rad:.24},expert:{c:8,lead:5,rob:.82,scroll:.7,pop:2.8,rad:.27}};
+const TRIES=2,WALL=.12,ROWS=24,VR=7,SPD=2.6;
+const arrow=r=>`<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M12 4 L21 17 H3Z" fill="currentColor"/></svg>`;
+const WIN=['Sticky, icky, and very bitey.','Those robbers will never look at tinsel the same way.','Santa hat on, fangs out.','Chomp! They ran off yelping.'];
+
+function maze(c,r){const N=1,S=2,E=4,W=8,g=Array.from({length:r},()=>Array(c).fill(15)),seen=g.map(row=>row.map(()=>false));
+const st=[[0,0]];seen[0][0]=true;
+while(st.length){const [x,y]=st[st.length-1];const nb=[[x,y-1,N,S],[x,y+1,S,N],[x+1,y,E,W],[x-1,y,W,E]].filter(([a,b])=>a>=0&&b>=0&&a<c&&b<r&&!seen[b][a]);
+if(!nb.length){st.pop();continue}const [a,b,d,o]=nb[Math.floor(Math.random()*nb.length)];g[y][x]&=~d;g[b][a]&=~o;seen[b][a]=true;st.push([a,b])}
+return g}
+function dists(g,c,r,tx,ty){const d=g.map(row=>row.map(()=>-1)),q=[[tx,ty]];d[ty][tx]=0;
+while(q.length){const [x,y]=q.shift();for(const [a,b,bit] of [[x,y-1,1],[x,y+1,2],[x+1,y,4],[x-1,y,8]])if(a>=0&&b>=0&&a<c&&b<r&&!(g[y][x]&bit)&&d[b][a]<0){d[b][a]=d[y][x]+1;q.push([a,b])}}
+return d}
+
+P.run({goal:'Chase down the robbers before they reach the door.',bullets:['Use the arrow keys or the arrow buttons.','The maze keeps moving. Stay ahead of the goo at the top.','Watch for sticky walls that pop up out of nowhere.','You get two tries. Touch a wall twice and the robbers escape.'],go:"Let's crawl",levels:true,modes:['teams','players'],
+turnLine:()=>'Catch the robbers before they get out the door.',
+play(ctx,done){
+const L=ctx.ultra?LV.ultra:LV[ctx.lvl],C=L.c,R=ROWS,g=maze(C,R),ex=Math.floor(Math.random()*C),dist=dists(g,C,R,ex,R-1);
+const sx=Math.floor(C/2),path=[[sx,0]];while(true){const [x,y]=path[path.length-1];if(dist[y][x]===0)break;const n=[[x,y-1,1],[x,y+1,2],[x+1,y,4],[x-1,y,8]].find(([a,b,bit])=>a>=0&&b>=0&&a<C&&b<R&&!(g[y][x]&bit)&&dist[b][a]===dist[y][x]-1);path.push([n[0],n[1]])}
+ctx.stage.innerHTML=`<canvas id="cv" aria-label="A scrolling maze with a spider chasing two robbers toward a door"></canvas><div class="tries"><span>Tries</span>${Array.from({length:TRIES},(_,i)=>`<span class="try" id="t${i}"></span>`).join('')}</div>
+<div class="pad"><span></span><button data-k="ArrowUp" aria-label="Up">${arrow(0)}</button><span></span><button data-k="ArrowLeft" aria-label="Left">${arrow(270)}</button><button data-k="ArrowDown" aria-label="Down">${arrow(180)}</button><button data-k="ArrowRight" aria-label="Right">${arrow(90)}</button></div>`;
+const cv=$('#cv'),x2=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
+let W=0,cell=0,H=0;const size=()=>{W=cv.clientWidth;cell=W/C;H=cell*VR;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';x2.setTransform(dpr,0,0,dpr,0,0)};size();
+const rows=Array.from({length:R+1},()=>[]);
+for(let y=0;y<R;y++)for(let x=0;x<C;x++){const v=g[y][x];if(v&1)rows[y].push([x,y,x+1,y]);if(v&8)rows[y].push([x,y,x,y+1]);if(y===R-1&&v&2)rows[y].push([x,y+1,x+1,y+1]);if(x===C-1&&v&4)rows[y].push([x+1,y,x+1,y+1])}
+const opens=[];for(let y=1;y<R-1;y++)for(let x=0;x<C;x++){if(x<C-1&&!(g[y][x]&4))opens.push([x+1,y,x+1,y+1]);if(!(g[y][x]&2))opens.push([x,y+1,x+1,y+1])}
+let px=sx+.5,py=.5,cam=0,u=Math.min(L.lead,path.length-2),keys={},strikes=0,cool=0,slow=0,over=false,t0=performance.now(),last=t0,raf=0,chomp=0,flee=0,pops=[],popT=L.pop?L.pop:0,why='';
+const rpos=()=>{const i=Math.min(path.length-1,Math.floor(u)),f=u-i,a=path[i],b=path[Math.min(path.length-1,i+1)];return[(a[0]+(b[0]-a[0])*f)+.5,(a[1]+(b[1]-a[1])*f)+.5]};
+const near=y=>{const out=[];for(let r=Math.max(0,Math.floor(y)-1);r<=Math.min(R,Math.floor(y)+1);r++)out.push(...rows[r]);for(const p of pops)if(p.t>=.8)out.push(p.s);return out};
+const hit=(x,y)=>{const rr=L.rad+WALL/2;for(const [a,b,c2,d] of near(y)){const cx=Math.max(Math.min(a,c2),Math.min(Math.max(a,c2),x)),cy=Math.max(Math.min(b,d),Math.min(Math.max(b,d),y));if((x-cx)**2+(y-cy)**2<rr*rr)return true}return false};
+const AR=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+const kd=e=>{if(AR.includes(e.key)){keys[e.key]=1;e.preventDefault()}},ku=e=>{keys[e.key]=0};
+addEventListener('keydown',kd);addEventListener('keyup',ku);ctx.onKey(e=>AR.includes(e.key));
+ctx.stage.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();keys[k]=1;b.classList.add('on')},off=()=>{keys[k]=0;b.classList.remove('on')};b.onpointerdown=on;b.onpointerup=b.onpointerleave=b.onpointercancel=off});
+const hud=()=>ctx.hud(`Robbers ${Math.max(0,Math.ceil(path.length-1-u))} steps from the door`);
+function touch(){if(cool>0||over)return;strikes++;cool=1.2;slow=2;P.sfx.bad();const d=$('#t'+(strikes-1));if(d)d.classList.add('used');if(strikes>=TRIES){why='walls';finish(false)}}
+function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;cool=Math.max(0,cool-dt);slow=Math.max(0,slow-dt);
+if(!over){
+cam=Math.min(R-VR,Math.max(cam+L.scroll*dt,py-VR+1.6));
+u=Math.min(path.length-1,u+SPD*L.rob*dt);
+let dx=0,dy=0;if(keys.ArrowLeft)dx--;if(keys.ArrowRight)dx++;if(keys.ArrowUp)dy--;if(keys.ArrowDown)dy++;
+const m=Math.hypot(dx,dy);if(m){const sp=SPD*(slow?.4:1)*dt/m,nx=px+dx*sp,ny=py+dy*sp;if(!hit(nx,py))px=nx;else if(dx)touch();if(!over){if(!hit(px,ny))py=ny;else if(dy)touch()}}
+if(L.pop){popT-=dt;if(popT<=0){popT=L.pop*(.7+Math.random()*.6);const c=opens.filter(([a,b,c2,d])=>{const my=(b+d)/2,mx=(a+c2)/2;return my>py+.8&&my<cam+VR&&Math.hypot(mx-px,my-py)>1.2});if(c.length){pops.push({s:pick(c),t:0});P.sfx.beep()}}}
+pops.forEach(p=>p.t+=dt);pops=pops.filter(p=>p.t<3.6);
+const [rx,ry]=rpos();
+if(Math.hypot(px-rx,py-ry)<.6)finish(true);
+else if(py-L.rad<cam+.32){why='goo';finish(false)}
+else if(u>=path.length-1){why='door';finish(false)}
+hud()}
+if(chomp)chomp+=dt;if(flee)flee+=dt;draw(now);raf=requestAnimationFrame(step)}
+const Y=y=>(y-cam)*cell;
+function draw(now){x2.clearRect(0,0,W,H);x2.fillStyle='#f3ead7';x2.fillRect(0,0,W,H);
+const r0=Math.max(0,Math.floor(cam)-1),r1=Math.min(R,Math.ceil(cam+VR)+1),wt=Math.max(4,cell*WALL);
+x2.fillStyle='#8a5630';x2.fillRect(ex*cell+cell*.15,Y(R)-cell*.16,cell*.7,cell*.16);
+x2.lineCap='round';x2.lineWidth=wt;x2.strokeStyle='#5fbf3a';
+for(let r=r0;r<=r1;r++)for(const [a,b,c2,d] of rows[r]){x2.beginPath();x2.moveTo(a*cell,Y(b));x2.lineTo(c2*cell,Y(d));x2.stroke()}
+for(const p of pops){const [a,b,c2,d]=p.s;if(p.t<.8){x2.setLineDash([wt*.6,wt*.6]);x2.strokeStyle=(Math.floor(p.t*8)%2)?'#e8413c':'#f6c445'}else{x2.setLineDash([]);x2.strokeStyle='#3f9a22'}
+x2.beginPath();x2.moveTo(a*cell,Y(b));x2.lineTo(c2*cell,Y(d));x2.stroke();x2.setLineDash([])}
+robbers(now);spider(px*cell,Y(py),now);
+x2.fillStyle='#4aa22c';x2.beginPath();x2.moveTo(0,0);x2.lineTo(W,0);const gh=cell*.32;
+for(let x=W;x>=0;x-=cell/3){x2.lineTo(x,gh+Math.sin(x/cell*6+now/300)*gh*.35)}x2.closePath();x2.fill();
+if(chomp&&chomp<1.4){const [rx,ry]=rpos();x2.font=`${Math.round(cell*.36)}px "Luckiest Guy",system-ui`;x2.fillStyle='#e8413c';x2.textAlign='center';x2.fillText('CHOMP!',rx*cell,Y(ry)-cell*.45)}}
+function robbers(now){let [rx,ry]=rpos();if(flee&&chomp)rx+=flee*4;
+[[-.17,0],[.15,.06]].forEach(([ox,oy],i)=>{const x=(rx+ox)*cell,y=Y(ry+oy)+Math.sin(now/120+i)*2.5,s=cell*.15;
+x2.fillStyle='#3d3d4a';x2.beginPath();x2.ellipse(x,y+s*1.4,s*.95,s*1.1,0,0,7);x2.fill();
+x2.fillStyle='#e8b58e';x2.beginPath();x2.arc(x,y,s,0,7);x2.fill();
+x2.fillStyle='#1b1b22';x2.fillRect(x-s,y-s*.35,s*2,s*.45);x2.fillStyle='#fff';x2.beginPath();x2.arc(x-s*.38,y-s*.12,s*.14,0,7);x2.arc(x+s*.38,y-s*.12,s*.14,0,7);x2.fill();
+x2.fillStyle='#2a2a33';x2.beginPath();x2.arc(x,y-s*.2,s,Math.PI,0);x2.fill()})}
+function spider(x,y,now){const s=cell*L.rad,wig=Math.sin(now/90)*s*.25,leg=slow?'#4aa22c':'#26263a';
+x2.strokeStyle=leg;x2.lineWidth=Math.max(2,s*.18);
+for(let i=0;i<8;i++){const side=i<4?-1:1,k=i%4,ex2=x+side*s*2.1,ey=y+(k-1.5)*s*.7+(k%2?wig:-wig);
+x2.beginPath();x2.moveTo(x,y);x2.quadraticCurveTo(x+side*s*1.3,y+(k-1.5)*s*.3-s*.6,ex2,ey);x2.stroke();
+for(let j=0;j<5;j++){const a=j*1.26+now/400;x2.strokeStyle=j%2?'#f6c445':'#d7dde2';x2.lineWidth=Math.max(1.2,s*.1);x2.beginPath();x2.moveTo(ex2,ey);x2.lineTo(ex2+Math.cos(a)*s*.35,ey+Math.sin(a)*s*.35);x2.stroke()}
+x2.strokeStyle=leg;x2.lineWidth=Math.max(2,s*.18)}
+x2.fillStyle=slow?'#3f7d2a':'#3b2b52';x2.beginPath();x2.ellipse(x,y,s,s*.9,0,0,7);x2.fill();
+x2.fillStyle='#fff';x2.beginPath();x2.arc(x-s*.35,y-s*.1,s*.28,0,7);x2.arc(x+s*.35,y-s*.1,s*.28,0,7);x2.fill();
+x2.fillStyle='#111';x2.beginPath();x2.arc(x-s*.3,y+s*.02,s*.13,0,7);x2.arc(x+s*.4,y+s*.02,s*.13,0,7);x2.fill();
+x2.fillStyle='#e8413c';x2.beginPath();x2.moveTo(x-s*.8,y-s*.55);x2.quadraticCurveTo(x,y-s*2.1,x+s*.95,y-s*.95);x2.lineTo(x+s*.7,y-s*.5);x2.fill();
+x2.fillStyle='#fdf8ef';x2.fillRect(x-s*.85,y-s*.7,s*1.7,s*.28);x2.beginPath();x2.arc(x+s*.98,y-s*1.0,s*.22,0,7);x2.fill()}
+function finish(won){if(over)return;over=true;removeEventListener('keydown',kd);removeEventListener('keyup',ku);
+const t=(performance.now()-t0)/1000,left=Math.max(0,path.length-1-u),pts=won?Math.round(100+25*(TRIES-strikes)+30*left/path.length):Math.round(60*Math.min(1,py/(R-1)));
+if(won){chomp=.001;P.sfx.thud();setTimeout(()=>{flee=.001;P.sfx.whoosh()},600)}else P.sfx.whoosh();
+const LOSE={goo:'The goo caught up. Sticky, icky, and stuck.',door:'The robbers made it out the door.',walls:'Too many sticky walls. The robbers slipped away.'};
+setTimeout(()=>{cancelAnimationFrame(raf);done({score:pts,won,head:won?'Chomp!':'They got away',line:won?P.pick(WIN):LOSE[why],
+stat:won?`Caught them in ${Math.round(t)}s · ${strikes} wall touch${strikes===1?'':'es'} · ${pts} points`:`${pts} points`})},1400)}
+addEventListener('resize',size);hud();raf=requestAnimationFrame(step)}});
+}
+</script>
+</body></html>

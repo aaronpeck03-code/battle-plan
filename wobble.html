@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thin Ice Wobble</title>
+<meta name="claude:search" content="A holiday party balance game. A cartoon burglar wobbles on skates on a frozen pond, and players tap left and right to keep him upright against gusts of wind for 30 seconds. Teams or any number of players take turns, each picking younger kid, older kid, or adult.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.lr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.lr button{min-height:90px;border:0;border-radius:18px;background:var(--ink);color:#0d2a22;font:28px "Luckiest Guy",system-ui;touch-action:none;cursor:pointer}
+.lr button.on{background:var(--gold)}
+.meter{position:relative;height:18px;border-radius:99px;background:#0f4234;margin:12px 0 0;overflow:hidden}
+.meter .safe{position:absolute;left:30%;right:30%;top:0;bottom:0;background:rgba(95,208,138,.35)}
+.meter .dot{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--gold)}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Thin Ice Wobble</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$;
+const LV={ultra:{gust:.35,push:2.4,secs:20,w:.6,u:.9,s:1.1},easy:{gust:.5,push:2.4,secs:30,w:.8,u:1.1,s:1.3},medium:{gust:.8,push:2.4,secs:30,w:1,u:1.2,s:1.4},expert:{gust:1.15,push:2.4,secs:30,w:1.1,u:1.3,s:1.5}};
+const scene=()=>`<svg viewBox="0 0 600 300" role="img" aria-label="A burglar on skates wobbles on a frozen pond in the wind">
+<rect width="600" height="300" fill="#16324a"/><circle cx="500" cy="60" r="28" fill="#fdf8ef" opacity=".85"/>
+${[60,140,230,320,410].map((x,i)=>`<circle cx="${x}" cy="${30+(i*37)%90}" r="2.5" fill="#fdf8ef"/>`).join('')}
+<path d="M0 210 Q120 190 220 205 T420 200 T600 206 V300 H0Z" fill="#eef4f7"/>
+<ellipse cx="300" cy="262" rx="250" ry="34" fill="#9cc7f0"/><ellipse cx="300" cy="262" rx="250" ry="34" fill="none" stroke="#cfe7ff" stroke-width="4"/>
+<path d="M210 258 l40 6 M330 266 l50 -4" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+<g id="gust" opacity="0"><path d="M40 120 q40 -14 80 0 M30 150 q50 -14 100 0 M50 180 q40 -10 70 0" stroke="#fdf8ef" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+<g id="bod" style="transform-origin:300px 262px">
+<line x1="284" y1="262" x2="306" y2="262" stroke="#c9c9c9" stroke-width="4"/><line x1="296" y1="262" x2="318" y2="262" stroke="#c9c9c9" stroke-width="4"/>
+<rect x="286" y="246" width="12" height="14" rx="3" fill="#1b1b22"/><rect x="302" y="246" width="12" height="14" rx="3" fill="#1b1b22"/>
+<line x1="292" y1="246" x2="294" y2="214" stroke="#2a2a33" stroke-width="9" stroke-linecap="round"/><line x1="308" y1="246" x2="306" y2="214" stroke="#2a2a33" stroke-width="9" stroke-linecap="round"/>
+<rect x="282" y="172" width="36" height="46" rx="13" fill="#3d3d4a"/><rect x="282" y="186" width="36" height="6" fill="#e8413c"/>
+<line x1="284" y1="180" x2="252" y2="168" stroke="#3d3d4a" stroke-width="8" stroke-linecap="round"/><line x1="316" y1="180" x2="348" y2="168" stroke="#3d3d4a" stroke-width="8" stroke-linecap="round"/>
+<circle cx="300" cy="156" r="15" fill="#e8b58e"/><rect x="284" y="148" width="32" height="8" rx="3" fill="#1b1b22"/>
+<circle cx="294" cy="152" r="2.2" fill="#fff"/><circle cx="306" cy="152" r="2.2" fill="#fff"/><path d="M285 147 a15 15 0 0 1 30 0z" fill="#2a2a33"/>
+<ellipse cx="300" cy="164" rx="4" ry="3.5" fill="#5a2b1b"/></g></svg>`;
+P.run({goal:'Keep the burglar on his skates until time runs out.',bullets:['Tap Left or Right, or use the arrow keys, to lean him back to center.','Wind gusts push him around. Lean too far and he falls.'],go:"Let's skate",levels:true,modes:['teams','players'],
+turnLine:p=>`Stay up for ${(p.lvl==='easy'&&p.ultra?LV.ultra:LV[p.lvl||'medium']).secs} seconds.`,
+play(ctx,done){
+const L=ctx.ultra?LV.ultra:LV[ctx.lvl];
+ctx.stage.innerHTML=`<div class="stage">${scene()}</div><div class="meter"><div class="safe"></div><div class="dot" id="dot"></div></div>
+<div class="lr"><button data-d="-1" aria-label="Lean left">Left</button><button data-d="1" aria-label="Lean right">Right</button></div>`;
+const bod=$('#bod'),dot=$('#dot'),gust=$('#gust');let b=0,v=0,wind=0,windT=1.5,t=0,last=performance.now(),raf=0,over=false,hold=0;
+const press=d=>{if(!over){v+=-d*L.push*.35;P.tone(d<0?520:620,.05,'triangle',0,.06)}};
+ctx.stage.querySelectorAll('[data-d]').forEach(btn=>{const d=+btn.dataset.d;btn.onpointerdown=e=>{e.preventDefault();btn.classList.add('on');press(d)};btn.onpointerup=btn.onpointerleave=btn.onpointercancel=()=>btn.classList.remove('on')});
+ctx.onKey(e=>{if(e.key==='ArrowLeft'){e.preventDefault();press(-1);return true}if(e.key==='ArrowRight'){e.preventDefault();press(1);return true}});
+function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!over){t+=dt;windT-=dt;
+if(windT<=0){wind=(Math.random()<.5?-1:1)*L.gust*(.6+Math.random()*.8);windT=1+Math.random()*2;gust.setAttribute('opacity','.9');gust.setAttribute('transform',wind>0?'':'translate(600 0) scale(-1 1)');setTimeout(()=>gust.setAttribute('opacity','0'),500)}
+v+=(wind*L.w+b*L.u)*dt;v*=Math.pow(.35,dt);b+=v*dt*L.s;
+bod.style.transform=`rotate(${b*55}deg)`;dot.style.left=`${(b+1)/2*100}%`;
+ctx.hud(`0:${String(Math.max(0,Math.ceil(L.secs-t))).padStart(2,'0')}`);
+if(Math.abs(b)>=1){over=true;P.sfx.thud();bod.style.transform=`rotate(${Math.sign(b)*90}deg)`;end(false)}
+else if(t>=L.secs){over=true;end(true)}}
+raf=requestAnimationFrame(step)}
+function end(won){setTimeout(()=>{cancelAnimationFrame(raf);const s=Math.min(t,L.secs),pts=won?100+Math.round(40*(1-Math.abs(b))):Math.round(90*s/L.secs);
+done({score:pts,won,head:won?'Still standing':'Timber!',line:won?'Smooth skating. He never saw the ice coming.':'Down he goes. That ice did not care about his plans.',stat:`${won?L.secs:Math.round(s)}s on skates · ${pts} points`})},900)}
+raf=requestAnimationFrame(step)}});
+}
+</script>
+</body></html>

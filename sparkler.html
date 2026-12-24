@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sparkler Quick Draw</title>
+<meta name="claude:search" content="A holiday party reaction game. Players wait for a sparkler to light, then tap as fast as they can. Three draws per turn, tapping early counts as a miss, and reaction times are adjusted by level so kids and adults compete fairly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.pad{width:100%;min-height:300px;border:0;border-radius:22px;background:#16324a;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:12px;touch-action:manipulation}
+.pad svg{width:min(260px,70%);height:auto}
+.pad.lit{background:#5a4b12}
+.pad.early{background:#5a1f1d}
+.msg{font:clamp(30px,9vw,48px)/1.05 "Luckiest Guy",system-ui;margin:8px 0 0}
+.spark{transform-box:fill-box;transform-origin:center;animation:sp .15s linear infinite}
+@keyframes sp{50%{transform:rotate(30deg) scale(1.2)}}
+.times{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0;font-weight:800}
+.tm{background:#0f4234;border-radius:99px;padding:6px 14px}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Sparkler Quick Draw</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$;
+const ADJ={ultra:.55,easy:.65,medium:.85,expert:1},DRAWS=3,MISS=1000;
+const stick=lit=>`<svg viewBox="0 0 200 220" aria-hidden="true"><rect x="94" y="80" width="12" height="130" rx="4" fill="#8a8f96"/><rect x="92" y="60" width="16" height="40" rx="6" fill="#4b4f55"/>
+${lit?`<g class="spark">${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6,l=i%2?40:60;return `<line x1="100" y1="60" x2="${100+Math.cos(a)*l}" y2="${60+Math.sin(a)*l}" stroke="${i%3?'#f6c445':'#fff'}" stroke-width="4" stroke-linecap="round"/>`}).join('')}<circle cx="100" cy="60" r="14" fill="#fff"/></g>`:'<circle cx="100" cy="58" r="5" fill="#6b4422"/>'}</svg>`;
+P.run({goal:'Tap the instant the sparkler lights.',bullets:['Wait for the sparkler to light, then tap as fast as you can.','Tap too early and that draw counts as a miss.','Three draws. Fastest average wins.'],go:"Let's draw",levels:true,modes:['teams','players'],
+turnLine:()=>`${DRAWS} draws. Don't jump the gun.`,
+play(ctx,done){
+const k=ctx.ultra?ADJ.ultra:ADJ[ctx.lvl];let n=0,times=[],state='wait',t0=0,tmr=null;
+ctx.stage.innerHTML=`<button class="pad" id="pad" aria-live="polite"><div>${stick(false)}<p class="msg" id="msg">Get ready...</p></div></button><div class="times" id="times"></div>`;
+const pad=$('#pad'),msg=$('#msg');
+const show=()=>{$('#times').innerHTML=times.map((t,i)=>`<span class="tm">Draw ${i+1}: ${t>=MISS?'Too early':Math.round(t)+' ms'}</span>`).join('');ctx.hud(`Draw ${Math.min(n+1,DRAWS)} of ${DRAWS}`)};
+function arm(){state='wait';pad.className='pad';pad.firstElementChild.innerHTML=`${stick(false)}<p class="msg">Get ready...</p>`;
+clearTimeout(tmr);tmr=setTimeout(()=>{state='lit';t0=performance.now();pad.className='pad lit';pad.firstElementChild.innerHTML=`${stick(true)}<p class="msg" style="color:var(--gold)">Tap!</p>`;P.sfx.beep()},1500+Math.random()*3500)}
+function tap(){if(state==='wait'){clearTimeout(tmr);state='done';times.push(MISS);P.sfx.bad();pad.className='pad early';pad.firstElementChild.innerHTML=`${stick(false)}<p class="msg" style="color:var(--red)">Too early!</p>`;next()}
+else if(state==='lit'){state='done';const t=performance.now()-t0;times.push(t);P.sfx.good();pad.firstElementChild.innerHTML=`${stick(true)}<p class="msg">${Math.round(t)} ms</p>`;next()}}
+function next(){n++;show();if(n>=DRAWS){setTimeout(finish,900)}else setTimeout(arm,1200)}
+function finish(){const avg=times.reduce((a,b)=>a+b,0)/times.length,adj=avg*k,pts=Math.max(0,Math.round(1000-adj)),misses=times.filter(t=>t>=MISS).length,won=misses===0&&adj<450;
+pad.disabled=true;done({score:pts,won,head:won?'Lightning fingers':'Sparkler fizzled',line:won?'Fastest draw in the North Pole.':(misses?'Jumped the gun. Wait for the light next time.':'A little slow on the draw. Shake out those fingers.'),
+stat:`Average ${Math.round(avg)} ms${k<1?` (counts as ${Math.round(adj)} ms)`:''} · ${pts} points`})}
+pad.onpointerdown=e=>{e.preventDefault();tap()};
+ctx.onKey(e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();tap();return true}});
+show();arm()}});
+}
+</script>
+</body></html>

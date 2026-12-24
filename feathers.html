@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feather Fan Off</title>
+<meta name="claude:search" content="An in-room holiday party game for two teams. Teams fan feathers across a table into the other team's end zone with paper plates during a timed round with music. Afterward the host counts feathers in each zone, the team with fewer wins, and every feather becomes a chicken-costume penalty.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:14px 0}
+.tm{border-radius:18px;padding:14px;text-align:center;display:grid;gap:10px}
+.tm.a{background:#5a1f1d}.tm.b{background:#1f2c5e}
+.tm .nm{font-weight:800}
+.tm .n{font:52px/1 "Luckiest Guy",system-ui}
+.pm{display:flex;gap:8px;justify-content:center}
+.pm .btn{min-width:60px;font-size:26px;padding:6px}
+.fz{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;min-height:26px}
+.fz svg{width:22px;height:26px}
+.mins{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Feather Fan Off</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$,app=P.app,esc=P.esc;
+const st={mode:'teams',players:[],secs:60,left:60,n:[0,0],round:1};
+P.snap(st);let tick=null;
+const feather=c=>`<svg viewBox="0 0 22 26" aria-hidden="true"><path d="M11 25 C4 18 3 8 11 1 C19 8 18 18 11 25Z" fill="${c}"/><path d="M11 25 V4" stroke="#fdf8ef" stroke-width="1.5"/></svg>`;
+function intro(){P.music(false);P.intro({music:true,goal:'Fan feathers into the other team\u2019s end zone before time runs out.',bullets:['Use paper plates only. No hands, no blowing.','Every feather in your zone gets taped to your hat or coat.'],go:"Let's fan"},setup)}
+function setup(){P.music(false);clearInterval(tick);P.setup({levels:false,modes:['teams']},st,timerPick)}
+function timerPick(){
+app.innerHTML=`<section class="panel center"><h2>Round length</h2><div class="mins">${[30,60,90].map(s=>`<button class="sg ${st.secs===s?'on':''}" data-s="${s}">${s} seconds</button>`).join('')}</div>
+<p class="mut">Drop the feathers in the middle of the table, then start.</p><button class="btn primary" id="go">Start fanning</button></section>`;
+app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.secs=+b.dataset.s;timerPick()});
+$('#go').onclick=run;scrollTo(0,0)}
+function run(){st.left=st.secs;P.music(true,140);
+app.innerHTML=`<section class="panel center"><p class="big" style="margin:0">Fan, fan, fan!</p><div class="clock" id="clock" role="timer">${st.left}</div><div class="btns"><button class="btn primary" id="stop">Time's up</button></div></section>`;
+$('#stop').onclick=end;scrollTo(0,0);
+tick=setInterval(()=>{st.left--;const c=$('#clock');if(c){c.textContent=st.left;c.classList.toggle('low',st.left<=10)}if(st.left<=5&&st.left>0)P.sfx.beep();if(st.left<=0)end()},1000)}
+function end(){clearInterval(tick);P.music(false);P.sfx.buzz();st.n=[0,0];count()}
+function count(){
+app.innerHTML=`<section class="panel center"><h2>Count the feathers</h2><p class="mut">How many feathers ended up stuck to each team?</p>
+<div class="teams">${[0,1].map(i=>`<div class="tm ${i?'b':'a'}"><div class="nm">${esc(st.players[i].name)}</div><div class="n" id="c${i}">${st.n[i]}</div><div class="fz" id="f${i}"></div><div class="pm"><button class="btn alt" data-d="${i}" data-v="-1" aria-label="One less">-</button><button class="btn" data-d="${i}" data-v="1" aria-label="One more">+</button></div></div>`).join('')}</div>
+<button class="btn primary" id="go">See who won</button></section>`;
+const draw=()=>[0,1].forEach(i=>{$('#c'+i).textContent=st.n[i];$('#f'+i).innerHTML=Array.from({length:Math.min(st.n[i],20)},()=>feather(i?'#9fb4ff':'#ff9f99')).join('')});draw();
+app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;st.n[i]=Math.max(0,st.n[i]+(+b.dataset.v));draw()});
+$('#go').onclick=result;scrollTo(0,0)}
+function result(){const [a,b]=st.n,w=a===b?-1:(a<b?0:1);
+if(w>=0){P.tally.add(st.players[w].name,3);P.sfx.win()}else P.sfx.lose();
+app.innerHTML=`<section class="panel center"><p class="mut">Round ${st.round} results</p><h2>${w<0?'Dead even':`${esc(st.players[w].name)} takes the round`}</h2>
+${w>=0?'<p class="big">+3 party points.</p>':''}
+<div class="scores">${[0,1].map(i=>`<div class="sc"><span>${esc(st.players[i].name)}</span><span>${st.n[i]?`${st.n[i]} feather${st.n[i]>1?'s':''} stuck`:'Clean as a whistle'}</span></div>`).join('')}</div>
+<p class="mut">Feathers stay on until the end of the party. Most feathers wears the full chicken outfit.</p>
+<div class="btns"><button class="btn primary" id="again">Run it back</button><button class="btn alt" id="chg">Change teams</button><a class="btn alt" href="board.html">Back to board</a></div></section>`;
+$('#again').onclick=()=>{st.round++;timerPick()};$('#chg').onclick=setup;scrollTo(0,0)}
+P.boot(st,intro);
+}
+</script>
+</body></html>

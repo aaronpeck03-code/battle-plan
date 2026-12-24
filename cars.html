@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toy Car Roll</title>
+<meta name="claude:search" content="An in-room holiday party game. Players take turns rolling a toy car across a table toward a small statue, trying to stop closest without knocking it over, while the screen plays music and calls each roller. The host taps the closest roller to award party points.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.road{position:relative;height:120px;border-radius:20px;background:#0f4234;overflow:hidden;margin:16px 0}
+.road::after{content:"";position:absolute;left:0;right:0;top:58px;border-top:4px dashed #2c6d5b}
+.car{position:absolute;top:30px;left:-120px;animation:drive 2.4s linear infinite}
+@keyframes drive{to{left:110%}}
+.who{font:clamp(36px,10vw,60px)/1.05 "Luckiest Guy",system-ui;color:var(--gold);margin:8px 0}
+.pick{min-height:52px;width:100%;border-radius:14px;border:2px solid var(--mut);background:transparent;color:var(--ink);font-weight:800;font-size:19px;cursor:pointer}
+.grid{display:grid;gap:10px;margin:14px 0}
+</style><script src="bridge.js"></script>
+</head><body>
+<header><h1>Toy Car Roll</h1><div style="display:flex;gap:8px"><a class="icon" href="board.html">Back to<br>board</a><button class="icon" id="mute" aria-pressed="false">Sound<br>on</button></div></header>
+<main id="app"></main>
+<script src="common.js"></script>
+<script>
+{
+const P=Party,$=P.$,app=P.app,esc=P.esc;
+const st={mode:'players',players:[],round:1,i:0};
+P.snap(st);
+const car=c=>`<svg class="car" width="110" height="60" viewBox="0 0 110 60" aria-hidden="true"><path d="M8 40 Q10 22 30 20 L46 8 H74 L88 22 Q104 24 104 40Z" fill="${c}" stroke="#0b2a21" stroke-width="3"/><path d="M50 12 H70 L80 22 H46Z" fill="#cfe7ff"/><circle cx="30" cy="44" r="10" fill="#26263a"/><circle cx="82" cy="44" r="10" fill="#26263a"/><circle cx="30" cy="44" r="4" fill="#ccc"/><circle cx="82" cy="44" r="4" fill="#ccc"/></svg>`;
+function intro(){P.music(false);P.intro({music:true,goal:'Roll your car as close to the statue as you can without knocking it over.',bullets:['Everyone rolls once from the edge of the table.','Knock it over and you are out for the round.'],go:"Let's roll"},setup)}
+function setup(){P.music(false);P.setup({levels:false,modes:['players','teams']},st,()=>{st.i=0;roll()})}
+function roll(){const p=st.players[st.i];P.music(true,150);
+app.innerHTML=`<section class="panel center"><p class="mut">Round ${st.round}</p><div class="who">${esc(P.lab(p))}</div><p class="big">Take your shot.</p>
+<div class="road">${car(['#e8413c','#4f6fd8','#5fd08a','#f6c445'][st.i%4])}</div>
+<button class="btn primary" id="go">${st.i<st.players.length-1?'Next roller':'Everyone has rolled'}</button></section>`;
+$('#go').onclick=()=>{P.sfx.whoosh();if(st.i<st.players.length-1){st.i++;roll()}else judge()};scrollTo(0,0)}
+function judge(){P.music(false);
+app.innerHTML=`<section class="panel center"><h2>Who got closest?</h2><p class="mut">Tap the winner. Knocked-over cars don't count.</p>
+<div class="grid">${st.players.map((p,i)=>`<button class="pick" data-w="${i}">${esc(p.name)}</button>`).join('')}<button class="pick" data-w="-1">Everyone knocked it over</button></div></section>`;
+app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>result(+b.dataset.w));scrollTo(0,0)}
+function result(w){
+if(w>=0){P.tally.add(st.players[w].name,3);P.sfx.win()}else P.sfx.lose();
+app.innerHTML=`<section class="panel center"><p class="mut">Round ${st.round} results</p><h2>${w>=0?`${esc(st.players[w].name)} takes the round`:'Total wipeout'}</h2>
+<p class="big">${w>=0?'+3 party points.':'Nobody scores this time.'}</p>
+<div class="btns"><button class="btn primary" id="again">Run it back</button><button class="btn alt" id="chg">Change players</button><a class="btn alt" href="board.html">Back to board</a></div></section>`;
+$('#again').onclick=()=>{st.round++;st.i=0;st.players.push(st.players.shift());roll()};$('#chg').onclick=setup;scrollTo(0,0)}
+P.boot(st,intro);
+}
+</script>
+</body></html>
