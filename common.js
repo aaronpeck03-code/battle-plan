@@ -30,6 +30,7 @@ const LITE=!!window.PARTY_LITE;
 const mb=LITE?null:$('#mute');
 if(mb)mb.onclick=()=>{muted=!muted;mb.setAttribute('aria-pressed',muted);mb.innerHTML=muted?'Sound<br>off':'Sound<br>on'};
 
+const BOARD='board.html';
 const PAGE=(location.pathname.split('/').pop()||'board.html');
 const NET={room:null,db:null,host:false,me:'',now:'',busy:false,solo:false,ls:[],onTurn:null,onResult:null,seen:{}};
 try{NET.host=localStorage.getItem('bp.host')==='1';NET.me=localStorage.getItem('bp.me')||''}catch(e){}
@@ -180,15 +181,27 @@ $('#bottom').innerHTML=`<div class="res ${r.won?'win':'lose'}"><h2>${esc(r.head)
 setTimeout(()=>{NET.busy=false;fire()},4000)})}};
 boot(st,toIntro)}
 
-let ov=null;
+let ov=null,ovHtml='';
 function overlay(){if(!document.getElementById('fstyle')){const y=document.createElement('style');y.id='fstyle';y.textContent='.follow{position:fixed;inset:0;z-index:50;background:rgba(13,58,46,.97);display:grid;place-items:center;padding:16px;overflow:auto}.follow .panel{max-width:520px;width:100%}';document.head.appendChild(y)}
-const show=following()&&!NET.busy&&PAGE!=='board.html';
-if(!show){if(ov){ov.remove();ov=null}return}
+const show=following()&&!NET.busy&&PAGE!==BOARD;
+if(!show){if(ov){ov.remove();ov=null;ovHtml=''}return}
+if(ov&&ov.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
 const h=hostPeer(),now=h&&h.presence.bp.now?String(h.presence.bp.now):'';
-if(!ov){ov=document.createElement('div');ov.className='follow';document.body.appendChild(ov)}
-ov.innerHTML=`<div class="panel center"><p class="mut" style="margin:0">Following the host</p><h2 style="margin:6px 0">${esc(document.title)}</h2><p class="big">${esc(now||'Watch the big screen.')}</p>
-${NET.me?`<p class="mut">This phone plays as ${esc(NET.me)}. Your turn will pop up here.</p>`:'<p class="mut">Pick who you are on the board to play your turns here.</p>'}
+let R={};try{R=JSON.parse(localStorage.getItem(RK))||{}}catch(e){}
+const names=[...new Set([...(R.players||[]),...(R.teams||[])].map(x=>x&&x.name).filter(Boolean).map(String))];
+const me=NET.me,meL=me.toLowerCase();
+const html=`<div class="panel center"><p class="mut" style="margin:0">Following the host</p><h2 style="margin:6px 0">${esc(document.title)}</h2><p class="big">${esc(now||'Watch the big screen.')}</p>
+<p style="font-weight:800;margin:10px 0 4px">Who's playing on this phone?</p>
+<div class="seg" style="justify-content:center">${names.map(x=>`<button class="sg ${meL===x.toLowerCase()?'on':''}" data-me="${esc(x)}">${esc(x)}</button>`).join('')}<button class="sg ${me?'':'on'}" data-me="">Just watching</button></div>
+<div style="display:flex;gap:8px;margin:8px 0"><input id="fme" maxlength="16" autocomplete="off" placeholder="Not listed? Type your name" aria-label="Your name" style="flex:1;font-size:17px;min-height:48px;border-radius:10px;border:0;padding:8px 12px;background:var(--ink,#fdf8ef);color:#0d2a22"><button class="btn" id="fmego" style="min-height:48px;padding:8px 16px">Save</button></div>
+${me?`<p class="mut">This phone plays as ${esc(me)}. Your turn will pop up here.</p>`:'<p class="mut">Pick your name, and your turns will pop up here.</p>'}
+${me&&!names.some(x=>x.toLowerCase()===meL)?'<p class="mut">Ask the host to add this exact name in the game.</p>':''}
 <div class="btns"><button class="btn alt" id="fsolo">Play on my own</button></div></div>`;
+if(!ov){ov=document.createElement('div');ov.className='follow';document.body.appendChild(ov)}
+if(html===ovHtml)return;ovHtml=html;ov.innerHTML=html;
+ov.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>net.setMe(b.dataset.me));
+const fi=ov.querySelector('#fme'),save=()=>{const v=fi.value.trim();if(v){fi.blur();net.setMe(v)}};
+ov.querySelector('#fmego').onclick=save;fi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();save()}};
 ov.querySelector('#fsolo').onclick=()=>net.stopFollowing()}
 NET.ls.push(overlay);
 (async()=>{const C=window.claude;if(!C||!C.use)return;
